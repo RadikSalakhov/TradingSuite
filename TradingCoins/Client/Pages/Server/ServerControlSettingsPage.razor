@@ -1,0 +1,105 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Services
+@using TradingCoins.Shared
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+
+
+@implements IDisposable
+
+@inject ICacheService ClientCache
+@inject ITradingClientService TradingClient
+
+<div class="ts-container">
+    <div class="@getItemClass("bot-enabled", isButton: true, highlightB: ServerSettings.Control.TradingBotEnabled)" onclick=@btnBotEnabled_Clicked>
+        <i class="fa-solid fa-robot" />
+    </div>        
+    <div class="@getItemClass("process-suspended", isButton: true, highlightC: ServerSettings.Control.ProcessSuspended)" onclick=@btnProcessSuspended_Clicked>
+        <i class="fa-solid fa-pause" />
+    </div>
+    <div class="@getItemClass("process-parked", isButton: true, highlightC: ServerSettings.Control.ProcessParked)" onclick=@btnProcessParked_Clicked>
+        <i class="fa-solid fa-square-parking" />
+    </div>
+    <div class="@getItemClass("process-obsolete", isButton: true, highlightC: ServerSettings.Control.ProcessObsolete)" onclick=@btnProcessObsolete_Clicked>
+        <i class="fa-solid fa-hand" />
+    </div>
+    <div class="@getItemClass("reduce-enabled", isButton: true, highlightA: ServerSettings.Control.ReduceEnabled)" onclick=@btnReduceEnabled_Clicked>
+        <i class="fa-solid fa-r" />
+    </div>
+</div>
+
+@code {        
+
+    private ServerSettings ServerSettings => ClientCache.ServerSettings.Get();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;        
+    }
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverTime)
+    {
+        await InvokeAsync(StateHasChanged);
+    }    
+
+    private async Task btnBotEnabled_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Control.ToggleTradingBotEnabled();
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnProcessSuspended_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Control.ToggleProcessSuspended();
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnProcessParked_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Control.ToggleProcessParked();
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnProcessObsolete_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Control.ToggleProcessObsolete();
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnReduceEnabled_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Control.ToggleReduceEnabled();
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private string getItemClass(string name, bool isButton = false, bool? highlightDefault = null, bool? highlightA = null, bool? highlightB = null, bool? highlightC = null)
+    {
+        var btnClass = isButton ? "ts-item-btn" : string.Empty;
+
+        var highlightClass = string.Empty;
+        if (highlightDefault.HasValue)
+            highlightClass = highlightDefault.Value ? string.Empty : "ts-text-inactive";
+        if (highlightA.HasValue)
+            highlightClass = highlightA.Value ? "ts-text-highlighted-a" : "ts-text-inactive";
+        if (highlightB.HasValue)
+            highlightClass = highlightB.Value ? "ts-text-highlighted-b" : "ts-text-inactive";
+        if (highlightC.HasValue)
+            highlightClass = highlightC.Value ? "ts-text-highlighted-c" : "ts-text-inactive";
+
+        return $"ts-item ts-item-{name} {btnClass} {highlightClass}";
+    }    
+}

@@ -1,0 +1,118 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Pages.Settings.Controls
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+@inject ITradingClientService TradingClient
+
+<div class="ts-container">
+    @* Caption *@
+    <div class="@ClientUtilities.GetItemClass("caption")">LIMITS</div>   
+    @* LiquidityLimit *@
+    <div class="@ClientUtilities.GetItemClass("liquidity-limit-header")">
+        LIQUIDITY
+    </div>
+    <div class="@ClientUtilities.GetItemClass("liquidity-limit-value")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToDefaultString(ServerSettings.Limit.LiquidityLimit, decimals: 0, compressValue: true))" BtnFuncAsync="@btnLiquidityLimit_Clicked" />
+    </div>
+    @* ValueLimit *@
+    <div class="@ClientUtilities.GetItemClass("value-limit-header")">
+        VALUE
+    </div>
+    <div class="@ClientUtilities.GetItemClass("value-limit-value")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToDefaultString(ServerSettings.Limit.ValueLimit, decimals: 2, compressValue: true))" BtnFuncAsync="@btnValueLimit_Clicked" />
+    </div>
+    @* PriceRangeLimit *@
+    <div class="@ClientUtilities.GetItemClass("price-range-limit-header")">
+        PRICE RANGE
+    </div>
+    <div class="@ClientUtilities.GetItemClass("price-range-limit-value")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToDefaultString(ServerSettings.Limit.PriceRangeLimit, decimals: 2, compressValue: true))" BtnFuncAsync="@btnPriceRangeLimit_Clicked" />
+    </div>
+    @* TxnsM5 *@
+    <div class="@ClientUtilities.GetItemClass("txns-m5-limit-header")">
+        TXNS 5M
+    </div>
+    <div class="@ClientUtilities.GetItemClass("txns-m5-limit-value")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToDefaultString(ServerSettings.Limit.TxnsM5, decimals: 0))" BtnFuncAsync="@btnTxnsM5Limit_Clicked" />
+    </div>
+    @* TxnsH24 *@
+    <div class="@ClientUtilities.GetItemClass("txns-h24-limit-header")">
+        TXNS 24H
+    </div>
+    <div class="@ClientUtilities.GetItemClass("txns-h24-limit-value")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToDefaultString(ServerSettings.Limit.TxnsH24, decimals: 0))" BtnFuncAsync="@btnTxnsH24Limit_Clicked" />
+    </div>
+</div>
+
+@code{
+
+    private ServerSettings ServerSettings => ClientCache.ServerSettings.Get();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;        
+
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverTime)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task btnLiquidityLimit_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Limit.IncrementLiquidityLimit(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnValueLimit_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Limit.IncrementValueLimit(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnPriceRangeLimit_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Limit.IncrementPriceRangeLimit(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+    private async Task btnTxnsM5Limit_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Limit.IncrementTxnsM5(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+    
+    private async Task btnTxnsH24Limit_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Limit.IncrementTxnsH24(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+}

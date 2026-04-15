@@ -1,0 +1,91 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Hubs
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+
+<div class="ts-container">
+    @{
+        var useCurrentTokens = ClientSettings.FilterMode.Value != FilterMode.DASHBOARD;
+
+        var commitedPNL = ClientCache.SolToken.GetCommitedPNL(mode: null, useCurrentTokens: useCurrentTokens);
+        var balanceSol = ClientCache.SolToken.GetTokensBalanceInSol(useCurrentTokens: useCurrentTokens);
+        var totalPNLMinus = ClientCache.SolToken.GetTotalPNL(mode: false, useCurrentTokens: useCurrentTokens);
+        var totalPNLPlus = ClientCache.SolToken.GetTotalPNL(mode: true, useCurrentTokens: useCurrentTokens);
+        var totalPNL = totalPNLMinus + totalPNLPlus;
+        var tokensAmount = ClientCache.SolToken.GetTokensAmount(useCurrentTokens: useCurrentTokens);
+        var expiredTokensAmount = ClientCache.SolToken.GetExpiredTokensAmount();
+
+        var rallyCoeff = ClientCache.SolToken.GetRallyCoeff(useCurrentTokens: useCurrentTokens);
+    }
+    @* Row 1 *@
+    @if (expiredTokensAmount > 0)
+    {
+        <div class="@ClientUtilities.GetItemClassByValue("tokens-amount", 0)">
+            @tokensAmount - @expiredTokensAmount
+        </div>
+    }
+    else
+    {
+        <div class="@ClientUtilities.GetItemClassByValue("tokens-amount", 0)">
+            @tokensAmount
+        </div>
+    }
+    <div class="@ClientUtilities.GetItemClassByValue("rally-coeff", rallyCoeff)">
+        @CommonUtilities.ToPercentageString(rallyCoeff, decimals: 1)
+    </div>
+    @* Row 2 *@
+    <div class="@ClientUtilities.GetItemClassByValue("commited-pnl", commitedPNL)">
+        @CommonUtilities.ToDefaultString(commitedPNL, decimals: 2)
+    </div>
+    <div class="@ClientUtilities.GetItemClassByValue("balance-sol", balanceSol)">
+        @CommonUtilities.ToDefaultString(balanceSol, decimals: 2)
+    </div>
+    <div class="@ClientUtilities.GetItemClassByValue("total-pnl", totalPNL)">
+        @CommonUtilities.ToDefaultString(totalPNL, decimals: 2)
+    </div>
+    @* Row 3 *@    
+    <div class="@ClientUtilities.GetItemClassByValue("total-pnl-minus", totalPNLMinus)">
+        @CommonUtilities.ToDefaultString(totalPNLMinus, decimals: 2)
+    </div>
+    <div class="@ClientUtilities.GetItemClassByValue("total-pnl-plus", totalPNLPlus)">
+        @CommonUtilities.ToDefaultString(totalPNLPlus, decimals: 2)
+    </div>
+</div>
+
+@code {
+    private ServerStatusEntity ServerStatus => ClientCache.ServerStatus.Get(); 
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+
+        ClientCache.SolToken.Updated += solToken_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+
+        ClientCache.SolToken.Updated -= solToken_Updated;
+    }    
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task solToken_Updated(IEnumerable<SolTokenEntity> tradingPositionEntities)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+}

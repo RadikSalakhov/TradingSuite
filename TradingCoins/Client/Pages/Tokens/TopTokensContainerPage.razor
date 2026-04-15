@@ -1,0 +1,93 @@
+﻿@using System.Drawing;
+@using TradingCoins.Client.Abstraction
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+@inject ITradingClientService TradingClientService
+
+<div style="overflow-y:auto;height:@HeightStr;">
+    <div class="ts-container" style="@ContainerStyleTemplate">
+        @{
+            var curRow = 1;
+            var curColumn = 1;
+
+            var favoriteSolTokens = ClientCache.SolTokenInfoFavorites.GetFavoritesToDisplay(
+                ClientCache.SolToken,
+                ServerSettings,
+                includeMarkedSPO: true,
+                showAll: ClientSettings.ShowAllFavorites.Value);
+
+            foreach (var solTokenInfo in favoriteSolTokens)
+            {
+                var itemStyle = string.Format(ItemStyleTemplate, curColumn, curColumn + 1, curRow, curRow + 1, RowHeight);
+
+                <div class="ts-item" style="@itemStyle">
+                    <TokenPage Address=@solTokenInfo.Address DefaultSolTokenInfo=@solTokenInfo />
+                </div>
+
+                curColumn++;
+                if (curColumn > ColumnsAmount)
+                {
+                    curColumn = 1;
+                    curRow++;
+                }
+            }
+        }    
+    </div>
+</div>
+
+@code{
+    private string HeightStr => $"{ClientSettings.WindowSize.ClientAreaHeight}px";
+
+    private ServerSettings ServerSettings => ClientCache.ServerSettings.Get();
+
+    private ServerStatusEntity ServerStatus => ClientCache.ServerStatus.Get();
+
+    private int ColumnsAmount => ClientSettings.WindowSize.GetVisibleColumnsAmount(ServerSettings.General.VisibleColumnsAmount);
+
+    private int RowsAmount => ClientSettings.WindowSize.GetVisibleRowsAmount(ServerSettings.General.VisibleRowsAmount);
+
+    private int RowHeight => ClientSettings.WindowSize.GetRowHeight(RowsAmount);
+
+    private string ContainerStyleTemplate => $"--grid-template-columns:{string.Join(" ", Enumerable.Repeat("1fr", ColumnsAmount))};--grid-template-rows:{string.Join(" ", Enumerable.Repeat("1fr", RowsAmount))};";
+
+    private string ItemStyleTemplate => "--grid-column-start:{0};--grid-column-end:{1};--grid-row-start:{2};--grid-row-end:{3};--height:{4}px";    
+
+    protected override async Task OnInitializedAsync()
+    {
+        ClientSettings.Updated += clientSettings_Updated;
+
+        ClientCache.ServerSettings.Updated += serverSettings_Updated;
+        
+        ClientCache.SolTokenInfoFavorites.Updated += solTokenInfoFavorites_Updated;        
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+
+        ClientCache.ServerSettings.Updated -= serverSettings_Updated;
+        
+        ClientCache.SolTokenInfoFavorites.Updated -= solTokenInfoFavorites_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }    
+
+    private async Task serverSettings_Updated(IEnumerable<ServerSettings> entities)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task solTokenInfoFavorites_Updated(IEnumerable<SolTokenInfoEntity> entities)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+}

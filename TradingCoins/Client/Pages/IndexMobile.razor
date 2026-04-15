@@ -1,0 +1,67 @@
+﻿@using TradingCoins.Client.Abstraction
+
+@using TradingCoins.Client.Pages.Client
+@using TradingCoins.Client.Pages.Server
+@using TradingCoins.Client.Pages.Settings
+@using TradingCoins.Client.Pages.Statuses
+@using TradingCoins.Client.Pages.Tokens
+@using TradingCoins.Shared.Abstraction
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+
+<div class="ts-mobile-container">
+    <div class="ts-mobile-item-general-status ts-cell">
+        <GeneralStatusMobilePage />
+    </div>
+    <div class="ts-mobile-item-server-settings ts-cell">
+        <ServerControlSettingsPage />
+    </div>
+    <div class="ts-mobile-item-balance-status ts-cell">
+        <BalanceStatusPage />
+    </div>
+    <div class="ts-mobile-item-client-sort-settings ts-cell">
+        <ClientSortSettingsMobilePage />
+    </div>
+    <div class="ts-mobile-item-client-filter-settings ts-cell">
+        <ClientFilterSettingsMobilePage />
+    </div>
+    <div class="ts-mobile-item-main ts-cell">
+        @if (ClientSettings.CurrentPage.Value == 0)
+        {
+            <TokensContainerPage />
+        }
+        else if (ClientSettings.CurrentPage.Value == 1)
+        {
+            <TopTokensContainerPage />
+        }
+        else if (ClientSettings.CurrentPage.Value == 2)
+        {
+            <SettingsContainerPage />
+        }
+    </div>
+    <div class="ts-mobile-item-info-status ts-cell">
+        <InfoStatusPage />
+    </div>
+</div>
+
+@code
+{
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;        
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }    
+}

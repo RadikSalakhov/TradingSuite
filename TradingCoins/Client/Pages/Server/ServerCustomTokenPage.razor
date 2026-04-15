@@ -1,0 +1,68 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Services
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+
+
+@implements IDisposable
+
+@inject ICacheService ClientCache
+@inject ITradingClientService TradingClient
+
+<div class="ts-container">    
+   
+    <div class="@ClientUtilities.GetItemClass("address")">
+        <InputText @bind-Value=@AddressValue style="width: 100%" />
+    </div>    
+    <div class="@ClientUtilities.GetItemClass("btn-send", isButton: true)" onclick=@btnSend_Clicked>
+        <i class="fa-solid fa-circle-check" />
+    </div>
+    <div class="@ClientUtilities.GetItemClass("btn-clear", isButton: true)" onclick=@btnClear_Clicked>
+        <i class="fa-solid fa-circle-xmark" />
+    </div>   
+</div>
+
+@code {
+
+    private string? AddressValue;
+
+    private ServerSettings ServerSettings => ClientCache.ServerSettings.Get();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();    
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;        
+    }
+
+    public void Dispose()
+    {
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;
+    }
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverTime)
+    {
+        await InvokeAsync(StateHasChanged);
+    }    
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task btnSend_Clicked()
+    {
+        await TradingClient.SetCustomTokensQuery(AddressValue ?? string.Empty);
+    }
+
+    private async Task btnClear_Clicked()
+    {
+        AddressValue = string.Empty;
+
+        await TradingClient.SetCustomTokensQuery(AddressValue);
+    }
+}

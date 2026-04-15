@@ -1,0 +1,44 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+
+<div class="ts-container">    
+    <div class="ts-item ts-text-inactive">
+        <span>
+            New Version is Available
+        </span>
+        <span>
+            Current: @ClientUtilities.GetVersionText()
+        </span>
+        <span>
+            New: @ServerStatus.Version
+        </span>
+    </div>    
+</div>
+
+@code{
+
+    private ServerStatusEntity ServerStatus => ClientCache.ServerStatus.Get();
+    
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;
+    }
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverTime)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+}

@@ -1,0 +1,552 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Components
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+@inject ITradingClientService TradingClient
+
+@inject IClipboardService ClipboardService
+
+<div class="ts-container">
+    @{
+        var solToken = ClientCache.SolToken.GetSolTokenOrDefault(Address, defaultSolTokenInfo: DefaultSolTokenInfo);
+
+        var sortMode = ClientSettings.SortMode.Value;
+        
+        @*Row 1*@
+        <div class="@getItemClassTradingBot(solToken)" onclick=@(async () => await btnTradingBot_Clicked(solToken))>
+            <i class="fa-solid fa-robot" />
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "liquidity-usd", isButton: true, isHighlightedA: sortMode == SortMode.LIQUIDITY)" onclick=@(async () => await btnSortMode_Clicked(SortMode.LIQUIDITY))>
+            @CommonUtilities.ToDefaultString(solToken.SolTokenInfo.Liquidity, decimals: 1, compressValue: true)
+        </div>
+        <div class="@getItemClassDescription(solToken, sortMode)" onclick=@(async () => await btnDescription_Clicked())>
+            <span >
+                @solToken.GetDescription(maxLength: 20)
+            </span>
+            @if (solToken.SolTokenInfo.IsToken2022)
+            {
+                <span>
+                    (*)
+                </span>
+            }
+            @if (sortMode == SortMode.PRICE_AGE)
+            {
+                <span>
+                    @CommonUtilities.ToDefaultString(solToken.SolTokenInfo.LastRefreshAgeSeconds, decimals: 0, append: " S")
+                </span>
+            }
+            @if (sortMode == SortMode.COMPENSATION_COEFF)
+            {
+                <span>
+                    @CommonUtilities.ToDefaultString(solToken.GetCompensationCoeff(), decimals: 2)
+                </span>
+            }
+            @if (sortMode == SortMode.REDUCE_INDICATOR)
+            {
+                <span>
+                    @CommonUtilities.ToDefaultString(solToken.SolTokenIndicators.ReduceIndicator, decimals: 2)
+                </span>
+            }
+            @if (sortMode == SortMode.TREND_INDICATOR)
+            {
+                <span>
+                    @CommonUtilities.ToDefaultString(solToken.SolTokenIndicators.TrendIndicator, decimals: 2)
+                </span>
+            }
+            @if (sortMode == SortMode.TREND2_INDICATOR)
+            {
+                <span>
+                    @CommonUtilities.ToDefaultString(solToken.SolTokenIndicators.Trend2Indicator, decimals: 2)
+                </span>
+            }
+            @if (sortMode == SortMode.LIQUIDITY_INDICATOR)
+            {
+                <span>
+                    @CommonUtilities.ToDefaultString(solToken.SolTokenIndicators.LiquidityIndicator, decimals: 2)
+                </span>
+            }            
+            @if (sortMode == SortMode.VOLUME_OVER_FDV)
+            {
+                <span>
+                    @CommonUtilities.ToDefaultString(solToken.SolTokenInfo.VolumeOverFDV, decimals: 2)
+                </span>
+            }
+            @if (sortMode == SortMode.ZERO_PNL)
+            {
+                <span>
+                    @CommonUtilities.ToDefaultString(solToken.GetZeroPnlSol(), decimals: 2, includeSign: true)
+                </span>
+            }
+            @*
+            @if (solToken.SolTokenSettings.IsElegibleForTracking())
+            {
+                <span>
+                    @CommonUtilities.ToDefaultString(solToken.SolTokenInfo.TrackedChangeSOL, decimals: 2, includeSign: true)
+                </span>
+            }
+            *@
+        </div>
+        // <div class="@ClientUtilities.GetItemClassByToken(solToken, "fdv", isButton: true, isHighlightedA: sortMode == SortMode.FDV)" onclick=@(async () => await btnSortMode_Clicked(SortMode.FDV))>
+        //     @CommonUtilities.ToDefaultString(solToken.SolTokenInfo.FDV, decimals: 1, compressValue: true)
+        // </div>        
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "burn-lp", isButton: true, isHighlightedA: sortMode == SortMode.BURN_LP)" onclick=@(async () => await btnSortMode_Clicked(SortMode.BURN_LP))>
+            @if (solToken.SolTokenExtraData.HasBurnCoeff)
+            {
+                @CommonUtilities.ToPercentageString(solToken.SolTokenExtraData.BurnCoeff, decimals: 0)
+            }            
+            else
+            {
+                <span>---</span>
+            }
+        </div>
+        <div class="@getItemClassTrending(solToken)" onclick=@(async () => await btnTrending_Clicked(solToken))>
+            <i class="fa-solid fa-arrow-trend-up" />
+        </div>
+        @*Row 2*@
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "last-transaction-status", isButton: true)" onclick=@(async () => await btnLastTransactionStatus_Clicked(solToken.LastSolTransaction))>
+            @if (solToken.SolTokenInfo.IsExpired())
+            {
+                <ToolTip Tip="@solToken.SolTokenInfo.LastRefreshDT.ToString("yyyy/MM/dd HH:mm:ss")">
+                    <i class="fa-solid fa-circle-xmark ts-text-highlighted-c" />
+                </ToolTip>
+            }
+            else if (solToken.LastSolTransaction != null)
+            {
+                <ToolTip Tip="@getItemLastTransactionStatusToolTip(solToken, solToken.LastSolTransaction)">
+                    <i class="@getItemLastTransactionStatusIconClass(solToken.LastSolTransaction)" />
+                </ToolTip>
+            }
+            else
+            {
+                <i class="@getItemLastTransactionStatusIconClass(solToken.LastSolTransaction)" />
+            }
+        </div>
+        <div class="@getItemClassBookmarked(solToken)" onclick=@(async () => await btnBookmarked_Clicked(solToken))>
+            <i class="fa-solid fa-bookmark" />
+        </div>
+        @*Row 3*@
+        <div class="@getItemClassFavorites(solToken)">
+            @if (ClientCache.SolTokenInfoFavorites.HasKey(solToken.Address))
+            {
+                <i class="fa-solid fa-star" />
+            }
+            else
+            {
+                <i class="fa-regular fa-star" />
+            }
+        </div>
+        <div class="@getItemClassFrozen(solToken)" onclick=@(async () => await btnFrozen_Clicked(solToken))>
+            <i class="fa-solid fa-snowflake" />
+        </div>
+        @*Row 4*@        
+            <div class="@getItemClassHasSecurityIssues(solToken)">
+            <i class="fa-solid fa-shield" />
+        </div>
+        <div class="@getItemClassSuspended(solToken)" onclick=@(async () => await btnSuspended_Clicked(solToken))>
+            <i class="fa-solid fa-pause" />
+        </div>
+        @*Row 5*@        
+        <div class="@getItemClassParked(solToken)" onclick=@(async () => await btnParked_Clicked(solToken))>
+            <i class="fa-solid fa-square-parking" />
+        </div>
+        <div class="@getItemClassObsolete(solToken)" onclick=@(async () => await btnObsolete_Clicked(solToken))>
+            <i class="fa-solid fa-hand" />
+        </div>
+        @*Row 6*@        
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "local-pnl-percent", isButton: true, isHighlightedA: sortMode == SortMode.LOCAL_PNL_PERCENT)" onclick=@(async () => await btnSortMode_Clicked(SortMode.LOCAL_PNL_PERCENT))>
+            @CommonUtilities.ToPercentageString(solToken.GetLocalPnlCoeff(), decimals: 2, includeSign: true)
+        </div>
+            <div class="@ClientUtilities.GetItemClassByToken(solToken, "current-pnl-percent", isButton: true, isHighlightedA: sortMode == SortMode.PNL_PERCENT)" onclick=@(async () => await btnSortMode_Clicked(SortMode.PNL_PERCENT))>
+            @CommonUtilities.ToPercentageString(solToken.GetPnlCoeff(), decimals: 2, includeSign: true)
+        </div>        
+        @*Row 7*@                
+            <div class="ts-item ts-item-indicators ts-item-indicators-container">
+            <div class="@ClientUtilities.GetItemClassByToken(solToken, "sell-local-indicator", isButton: true, isHighlightedA: sortMode == SortMode.SELL_LOCAL_INDICATOR)" onclick=@(async () => await btnSortMode_Clicked(SortMode.SELL_LOCAL_INDICATOR))>
+                @CommonUtilities.ToDefaultString(solToken.SolTokenIndicators.SellLocalIndicator, decimals: 1)
+            </div>
+            <div class="@ClientUtilities.GetItemClassByToken(solToken, "buy-local-indicator", isButton: true, isHighlightedA: sortMode == SortMode.BUY_LOCAL_INDICATOR)" onclick=@(async () => await btnSortMode_Clicked(SortMode.BUY_LOCAL_INDICATOR))>
+                @CommonUtilities.ToDefaultString(solToken.SolTokenIndicators.BuyLocalIndicator, decimals: 1)
+            </div>
+            <div class="@ClientUtilities.GetItemClassByToken(solToken, "sell-indicator", isButton: true, isHighlightedA: sortMode == SortMode.SELL_INDICATOR)" onclick=@(async () => await btnSortMode_Clicked(SortMode.SELL_INDICATOR))>
+                @CommonUtilities.ToDefaultString(solToken.SolTokenIndicators.SellIndicator, decimals: 1)
+            </div>
+            <div class="@ClientUtilities.GetItemClassByToken(solToken, "buy-indicator", isButton: true, isHighlightedA: sortMode == SortMode.BUY_INDICATOR)" onclick=@(async () => await btnSortMode_Clicked(SortMode.BUY_INDICATOR))>
+                @CommonUtilities.ToDefaultString(solToken.SolTokenIndicators.BuyIndicator, decimals: 1)
+            </div>
+        </div>
+        @*Row 8*@        
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "btn-minus", isButton: true, isInactive: areMinusPlusButtonsDisabled(solToken))" onclick=@(async () => await btnMinus_Clicked(solToken))>
+            <i class="fa-solid fa-square-minus" />
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "quantity")">
+            @CommonUtilities.ToDefaultString(solToken.GetQuantityDecimal(), compressValue: true, replaceZero: true)
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "value-sol", isButton: true, isHighlightedA: sortMode == SortMode.VALUE_SOL)" onclick=@(async () => await btnSortMode_Clicked(SortMode.VALUE_SOL))>
+            <span>
+                @CommonUtilities.ToDefaultString(solToken.GetValueSol(), decimals: 4, replaceZero: true, append: " SOL")
+            </span>
+            @if (solToken.SolTokenInfo.PriceFromCache)
+            {
+                <span>
+                    (*)
+                </span>
+            }
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "btn-plus", isButton: true, isInactive: areMinusPlusButtonsDisabled(solToken))" onclick=@(async () => await btnPlus_Clicked(solToken))>
+            <i class="fa-solid fa-circle-plus" />
+        </div>
+        @*Row 9*@
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "commited-pnl", isButton: true, spaceEvenly: true, isHighlightedA: sortMode == SortMode.COMMITED_PNL)" onclick=@(async () => await btnSortMode_Clicked(SortMode.COMMITED_PNL))>
+            @CommonUtilities.ToDefaultString(solToken.SolTokenState.GetCommitedPnlSol(), decimals: 4, includeSign: true, append: " SOL")
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "total-pnl", isButton: true, spaceEvenly: true, isHighlightedA: sortMode == SortMode.TOTAL_PNL)" onclick=@(async () => await btnSortMode_Clicked(SortMode.TOTAL_PNL))>
+            @CommonUtilities.ToDefaultString(solToken.GetTotalPnlSol(), decimals: 4, includeSign: true, append: " SOL")
+        </div>
+
+        @*Content*@
+        <div class="ts-item ts-item-content">
+            @if (solToken.IsGridTradingActivated())
+            {
+                <TokenBodyContentGridPositionsPage Address=@Address DefaultSolTokenInfo=@DefaultSolTokenInfo />
+            }
+            else
+            {
+                <TokenBodyContentDefaultPage Address=@Address DefaultSolTokenInfo=@DefaultSolTokenInfo />
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string Address { get; set; } = string.Empty;
+
+    [Parameter]
+    public SolTokenInfoEntity? DefaultSolTokenInfo { get; set; }
+
+    private ServerSettings ServerSettings => ClientCache.ServerSettings.Get();
+
+    private ServerStatusEntity ServerStatus => ClientCache.ServerStatus.Get();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+
+        ClientCache.SolToken.Updated += solToken_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+
+        ClientCache.SolToken.Updated -= solToken_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task solToken_Updated(IEnumerable<SolTokenEntity> solTokenEntities)
+    {
+        if (solTokenEntities != null && solTokenEntities.Any(v => v.Address == Address))
+            await InvokeAsync(StateHasChanged);
+    }    
+
+    private async Task btnDescription_Clicked()
+    {
+        await ClipboardService.Write(Address);
+    }  
+
+    private async Task btnTradingBot_Clicked(SolTokenEntity solToken)
+    {
+        var solTokenSettings = solToken.SolTokenSettings.GetCopy();
+        solTokenSettings.TradingBotEnabled = !solTokenSettings.TradingBotEnabled;
+        await TradingClient.UpdateSolTokenSettings(solTokenSettings);
+    }
+
+    private async Task btnTrending_Clicked(SolTokenEntity solToken)
+    {
+        var solTokenSettings = solToken.SolTokenSettings.GetCopy();
+        solTokenSettings.IsTrending = !solTokenSettings.IsTrending;
+        await TradingClient.UpdateSolTokenSettings(solTokenSettings);
+    }
+
+    private async Task btnBookmarked_Clicked(SolTokenEntity solToken)
+    {
+        var solTokenSettings = solToken.SolTokenSettings.GetCopy();
+        solTokenSettings.IsBookmarked = !solTokenSettings.IsBookmarked;
+        await TradingClient.UpdateSolTokenSettings(solTokenSettings);
+    }
+
+
+    private async Task btnFrozen_Clicked(SolTokenEntity solToken)
+    {
+        var solTokenSettings = solToken.SolTokenSettings.GetCopy();
+        solTokenSettings.IsFrozen = !solTokenSettings.IsFrozen;
+        await TradingClient.UpdateSolTokenSettings(solTokenSettings);
+    }
+
+    private async Task btnSuspended_Clicked(SolTokenEntity solToken)
+    {
+        var solTokenSettings = solToken.SolTokenSettings.GetCopy();        
+        solTokenSettings.TradingBotEnabled = false;
+        solTokenSettings.IsFavorite = false;
+        solTokenSettings.IsTrending = false;
+        solTokenSettings.IsBookmarked = false;
+        solTokenSettings.IsFrozen = false;
+        solTokenSettings.IsSuspended = !solTokenSettings.IsSuspended;
+        solTokenSettings.IsParked = false;
+        solTokenSettings.IsObsolete = false;
+        await TradingClient.UpdateSolTokenSettings(solTokenSettings);
+    }
+
+    private async Task btnParked_Clicked(SolTokenEntity solToken)
+    {
+        var solTokenSettings = solToken.SolTokenSettings.GetCopy();        
+        solTokenSettings.TradingBotEnabled = false;
+        solTokenSettings.IsFavorite = false;
+        solTokenSettings.IsTrending = false;
+        solTokenSettings.IsBookmarked = false;
+        solTokenSettings.IsFrozen = false;
+        solTokenSettings.IsSuspended = false;
+        solTokenSettings.IsParked = !solTokenSettings.IsParked;
+        solTokenSettings.IsObsolete = false;
+        await TradingClient.UpdateSolTokenSettings(solTokenSettings);
+    }
+
+    private async Task btnObsolete_Clicked(SolTokenEntity solToken)
+    {
+        var solTokenSettings = solToken.SolTokenSettings.GetCopy();        
+        solTokenSettings.TradingBotEnabled = false;
+        solTokenSettings.IsFavorite = false;
+        solTokenSettings.IsTrending = false;
+        solTokenSettings.IsBookmarked = false;
+        solTokenSettings.IsFrozen = false;
+        solTokenSettings.IsSuspended = false;
+        solTokenSettings.IsParked = false;
+        solTokenSettings.IsObsolete = !solTokenSettings.IsObsolete;
+        await TradingClient.UpdateSolTokenSettings(solTokenSettings);
+    }
+
+    private async Task btnMinus_Clicked(SolTokenEntity solToken)
+    {
+        if (areMinusPlusButtonsDisabled(solToken))
+            return;
+
+        var quantityDecimal = solToken.GetQuantityDecimal();
+        if (quantityDecimal > 0)
+        {
+            var coeff = solToken.SolTokenSettings.IsMarkedSPO
+                ? 1M 
+                : 0.501M;
+            await TradingClient.SwapTokens(Address, GeneralConstants.SOL_TOKEN_ADDRESS, coeff * quantityDecimal);
+        }
+    }
+
+    private async Task btnPlus_Clicked(SolTokenEntity solToken)
+    {
+        if (areMinusPlusButtonsDisabled(solToken))
+            return;
+
+        decimal swapQuantity;
+        if (solToken.IsManualTradingOnly())
+            swapQuantity = ServerSettings.GridTrading.StepSolValue;
+        else
+            swapQuantity = solToken.GetValueSol();
+
+        if (swapQuantity < GeneralConstants.MINIMAL_SOL_VALUE)
+            swapQuantity = GeneralConstants.MINIMAL_SOL_VALUE;        
+
+        await TradingClient.SwapTokens(GeneralConstants.SOL_TOKEN_ADDRESS, Address, swapQuantity);
+    }
+
+    private async Task btnLastTransactionStatus_Clicked(SolTransactionEntity? lastSolTransaction)
+    {
+        await ClipboardService.Write(lastSolTransaction?.Signature ?? string.Empty);
+    }
+
+    private async Task btnSortMode_Clicked(SortMode sortMode)
+    {
+        await ClientSettings.SortMode.Set(sortMode);
+    }
+
+    private bool areMinusPlusButtonsDisabled(SolTokenEntity solToken)
+    {
+        return solToken.IsGridTradingActivated();
+    }
+
+    private string getItemClassDescription(SolTokenEntity solToken, SortMode sortMode)
+    {
+        var isHighlightedA = sortMode.IsIndicator() ||
+                sortMode == SortMode.ALPHABET ||
+                sortMode == SortMode.PRICE_AGE ||             
+                sortMode == SortMode.COMPENSATION_COEFF ||
+                sortMode == SortMode.VOLUME_OVER_FDV ||
+                sortMode == SortMode.ZERO_PNL;
+
+        var isHighlightedC = false;//solToken.SolTokenInfo.HasSecurityIssues;// || solToken.SolTokenInfo.IsToken2022;
+
+        return ClientUtilities.GetItemClassByToken(solToken, "description", isButton: true, spaceEvenly: true, isHighlightedA: isHighlightedA, isHighlightedC: isHighlightedC);
+    }
+
+    /*Row 1*/
+    private string getItemClassTradingBot(SolTokenEntity solToken)
+    {
+        var itemClass = ClientUtilities.GetItemClassByToken(solToken, $"trading-bot", isButton: true);
+
+        return solToken.SolTokenSettings?.TradingBotEnabled == true
+         ? $"{itemClass} ts-text-highlighted-b"
+         : $"{itemClass} ts-text-inactive";
+    }    
+
+    /*Row 2*/
+    private string getItemClassHasSecurityIssues(SolTokenEntity solToken)
+    {
+        var itemClass = ClientUtilities.GetItemClassByToken(solToken, $"has-security-issues");
+
+        return solToken.SolTokenInfo.HasSecurityIssues
+         ? $"{itemClass} ts-text-highlighted-c"
+         : $"{itemClass} ts-text-inactive";
+    }
+
+    /*Row 3*/
+    private string getItemClassFavorites(SolTokenEntity solToken)
+    {
+        var itemClass = ClientUtilities.GetItemClassByToken(solToken, $"favorites");
+
+        return solToken.SolTokenSettings?.IsFavorite == true
+         ? $"{itemClass} ts-text-highlighted-a"
+         : $"{itemClass} ts-text-inactive";
+    }
+    
+
+    private string getItemClassTrending(SolTokenEntity solToken)
+    {
+        var itemClass = ClientUtilities.GetItemClassByToken(solToken, $"trending", isButton: true);
+
+        return solToken.SolTokenSettings?.IsTrending == true
+         ? $"{itemClass} ts-text-highlighted-a"
+         : $"{itemClass} ts-text-inactive";
+    }
+
+    private string getItemClassBookmarked(SolTokenEntity solToken)
+    {
+        var itemClass = ClientUtilities.GetItemClassByToken(solToken, $"bookmarked", isButton: true);
+
+        return solToken.SolTokenSettings?.IsBookmarked == true
+         ? $"{itemClass} ts-text-highlighted-a"
+         : $"{itemClass} ts-text-inactive";
+    }    
+
+    private string getItemClassFrozen(SolTokenEntity solToken)
+    {
+        var itemClass = ClientUtilities.GetItemClassByToken(solToken, $"frozen", isButton: true);
+
+        return solToken.SolTokenSettings?.IsFrozen == true
+         ? $"{itemClass} ts-text-highlighted-c"
+         : $"{itemClass} ts-text-inactive";
+    }
+
+    private string getItemClassSuspended(SolTokenEntity solToken)
+    {
+        var itemClass = ClientUtilities.GetItemClassByToken(solToken, $"suspended", isButton: true);
+
+        return solToken.SolTokenSettings?.IsSuspended == true
+         ? $"{itemClass} ts-text-highlighted-c"
+         : $"{itemClass} ts-text-inactive";
+    }
+
+    private string getItemClassParked(SolTokenEntity solToken)
+    {
+        var itemClass = ClientUtilities.GetItemClassByToken(solToken, $"parked", isButton: true);
+
+        return solToken.SolTokenSettings?.IsParked == true
+         ? $"{itemClass} ts-text-highlighted-c"
+         : $"{itemClass} ts-text-inactive";
+    }
+
+    private string getItemClassObsolete(SolTokenEntity solToken)
+    {
+        var itemClass = ClientUtilities.GetItemClassByToken(solToken, $"obsolete", isButton: true);
+
+        return solToken.SolTokenSettings?.IsObsolete == true
+         ? $"{itemClass} ts-text-highlighted-c"
+         : $"{itemClass} ts-text-inactive";
+    }
+
+    private string getItemLastTransactionStatusIconClass(SolTransactionEntity? lastSolTransaction)
+    {
+        if (lastSolTransaction == null)
+            return "fa-solid fa-minus ts-text-inactive";
+
+        var status = lastSolTransaction.SolTransactionStatus;
+        var error = lastSolTransaction.SolTransactionError;
+        var isBuyToken = lastSolTransaction.IsBuyTokenTransaction();
+
+        if (status == SolTransactionStatus.Created)        
+            return "fa-solid fa-upload";
+        else if (status == SolTransactionStatus.Processing)
+        {
+            if (string.IsNullOrEmpty(error) || error == SendTransactionResult.EMPTY_TRANSACTION.ErrorCode)
+                return "fa-regular fa-hourglass";
+            else            
+                return "fa-solid fa-hourglass-end";
+        }
+        else if (status == SolTransactionStatus.Failed)
+        {
+            if (error == SendTransactionResult.EXPIRED.ErrorCode)
+                return "fa-solid fa-triangle-exclamation";
+            else
+                return "fa-solid fa-circle-exclamation";
+        }
+        else if (status == SolTransactionStatus.Successed)
+        {
+            if (isBuyToken)
+                return "fa-regular fa-circle-check";
+            else
+                return "fa-regular fa-square-check";
+        }        
+        else
+            return "fa-solid fa-minus ts-text-inactive";
+    }
+
+    private string getItemLastTransactionStatusToolTip(SolTokenEntity solToken, SolTransactionEntity? lastSolTransaction)
+    {        
+        if (lastSolTransaction == null)
+            return string.Empty;
+
+        if (lastSolTransaction.GetTokenAddress() != Address)
+            return string.Empty;
+
+        if (lastSolTransaction.SolTransactionStatus == SolTransactionStatus.Successed)
+            return lastSolTransaction.GetDiffDescription(solToken.SolTokenInfo.Symbol);
+
+        if (!string.IsNullOrEmpty(lastSolTransaction.SolTransactionError))
+            return lastSolTransaction.SolTransactionError;
+
+        return lastSolTransaction.SolTransactionStatus.ToString();
+    }
+
+    private string getItemPriceRangeMediaToolTip(SolTokenEntity solToken)
+    {
+        var str15M = CommonUtilities.ToDefaultString(solToken.SolTokenPriceRange.PriceRangeCoeff_15M, decimals: 2);
+        var str1H = CommonUtilities.ToDefaultString(solToken.SolTokenPriceRange.PriceRangeCoeff_1H, decimals: 2);
+        var str4H = CommonUtilities.ToDefaultString(solToken.SolTokenPriceRange.PriceRangeCoeff_4H, decimals: 2);
+        var str1D = CommonUtilities.ToDefaultString(solToken.SolTokenPriceRange.PriceRangeCoeff_1D, decimals: 2);
+
+        return $"15M: {str15M}\n1H: {str1H}\n4H: {str4H}\n1D: {str1D}";
+    }    
+}

@@ -1,0 +1,60 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Hubs
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+
+<div class="ts-container">
+    @* <div class="@ClientUtilities.GetItemClassByValue("commited-pnl-negative", CommitedPNLNegative)">
+        @CommonUtilities.ToDefaultString(CommitedPNLNegative, decimals: 4, append: " SOL")
+    </div>
+    <div class="@ClientUtilities.GetItemClassByValue("commited-pnl-positive", CommitedPNLPositive)">
+        @CommonUtilities.ToDefaultString(CommitedPNLPositive, decimals: 4, append: " SOL")
+    </div>
+    <div class="@ClientUtilities.GetItemClassByValue("commited-pnl-total", CommitedPNLTotal)">
+        @CommonUtilities.ToDefaultString(CommitedPNLTotal, decimals: 4, append: " SOL")
+    </div>     *@
+</div>
+
+@code {
+    private ServerStatusEntity ServerStatus => ClientCache.ServerStatus.Get();    
+
+    // private decimal CommitedPNLNegative => ClientCache.SolToken.GetCommitedPNL(mode: false, useCurrentTokens: true);
+
+    // private decimal CommitedPNLPositive => ClientCache.SolToken.GetCommitedPNL(mode: true, useCurrentTokens: true);
+
+    // private decimal CommitedPNLTotal => ClientCache.SolToken.GetCommitedPNL(mode: null, useCurrentTokens: true);
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+
+        ClientCache.SolToken.Updated += solToken_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+
+        ClientCache.SolToken.Updated -= solToken_Updated;
+    }    
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task solToken_Updated(IEnumerable<SolTokenEntity> tradingPositionEntities)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+}

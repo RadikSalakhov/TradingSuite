@@ -1,0 +1,111 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Data
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+
+<div class="ts-container">
+    @*Row 1*@
+    <div class="@getItemClass("pc-m5", LimitMode.PC_M5, skipHighlight: true)" onclick=@(async () => await btnLimitMode_Clicked(LimitMode.PC_M5))>
+        <i class="@getIconClass(LimitMode.PC_M5)" />
+    </div>
+    <div class="@getItemClass("pc-h1", LimitMode.PC_H1, skipHighlight: true)" onclick=@(async () => await btnLimitMode_Clicked(LimitMode.PC_H1))>
+        <i class="@getIconClass(LimitMode.PC_H1)" />
+    </div>
+    <div class="@getItemClass("pc-h6", LimitMode.PC_H6, skipHighlight: true)" onclick=@(async () => await btnLimitMode_Clicked(LimitMode.PC_H6))>
+        <i class="@getIconClass(LimitMode.PC_H6)" />
+    </div>
+    <div class="@getItemClass("pc-h24", LimitMode.PC_H24, skipHighlight: true)" onclick=@(async () => await btnLimitMode_Clicked(LimitMode.PC_H24))>
+        <i class="@getIconClass(LimitMode.PC_H24)" />
+    </div>
+    @*Row 2*@
+    <div class="@getItemClass("tx-m5", LimitMode.TX_M5)" onclick=@(async () => await btnLimitMode_Clicked(LimitMode.TX_M5))>
+        TX 5M
+    </div>
+    <div class="@getItemClass("tx-h24", LimitMode.TX_H24)" onclick=@(async () => await btnLimitMode_Clicked(LimitMode.TX_H24))>
+        TX 24H
+    </div>
+    @*Row 3*@
+    <div class="@getItemClass("organic-score", LimitMode.ORGANIC_SCORE)" onclick=@(async () => await btnLimitMode_Clicked(LimitMode.ORGANIC_SCORE))>
+        OS
+    </div>
+    <div class="@getItemClass("price-range", LimitMode.PRICE_RANGE)" onclick=@(async () => await btnLimitMode_Clicked(LimitMode.PRICE_RANGE))>
+        PR
+    </div>
+    <div class="@getItemClass("has-burn-lp", LimitMode.HAS_BURN_LP)" onclick=@(async () => await btnLimitMode_Clicked(LimitMode.HAS_BURN_LP))>
+        <i class="fa-solid fa-fire" />
+    </div>
+    <div class="@getItemClass("security-issues", LimitMode.SECURITY_ISSUES)" onclick=@(async () => await btnLimitMode_Clicked(LimitMode.SECURITY_ISSUES))>
+        <i class="fa-solid fa-shield" />
+    </div>
+    @*Row 4*@
+    <div class="@getItemClass("value", LimitMode.VALUE)" onclick=@(async () => await btnLimitMode_Clicked(LimitMode.VALUE))>
+        VALUE
+    </div>
+    <div class="@getItemClass("total-pnl", LimitMode.TOTAL_PNL)" onclick=@(async () => await btnLimitMode_Clicked(LimitMode.TOTAL_PNL))>
+        PNL
+    </div>
+</div>
+
+@code {
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task btnLimitMode_Clicked(LimitMode limitMode)
+    {
+        await ClientSettings.LimitMode.Toggle(limitMode);
+    }   
+
+    private string getItemClass(string name, LimitMode limitMode, bool skipHighlight = false)
+    {
+        var classItem = ClientUtilities.GetItemClass(name, isButton: true, isInactive: !ClientSettings.LimitMode.IsSet(limitMode));
+
+        var classHighligt = string.Empty;
+        if (!skipHighlight && ClientSettings.LimitMode.IsSet(limitMode))
+        {
+            classHighligt = ClientSettings.LimitMode.IsExcludeModeSet(limitMode)
+                ? "ts-text-highlighted-d"
+                : string.Empty;
+        }
+
+        return $"{classItem} {classHighligt}";
+    }
+
+    private string getIconClass(LimitMode limitMode)
+    {
+        string classIcon;
+
+        if (limitMode == LimitMode.PC_M5 || limitMode == LimitMode.PC_H1 || limitMode == LimitMode.PC_H6 || limitMode == LimitMode.PC_H24)
+        {
+            if (ClientSettings.LimitMode.IsExcludeModeSet(limitMode))
+                classIcon = "fa-solid fa-arrow-down";
+            else
+                classIcon = "fa-solid fa-arrow-up";
+        }                
+        else
+            classIcon = string.Empty;
+
+        var classHighligt = !ClientSettings.LimitMode.IsSet(limitMode)
+            ? "ts-text-inactive"
+            : string.Empty;
+
+        return $"{classIcon} {classHighligt}";
+    }
+}

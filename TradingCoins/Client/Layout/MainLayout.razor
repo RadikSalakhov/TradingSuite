@@ -1,0 +1,28 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Hubs
+
+@inherits LayoutComponentBase
+
+@implements IDisposable
+
+@inject IHubClient HubClient
+@inject IClientWatchDogService ClientWatchDogService
+
+<div class="page">
+    @Body
+</div>
+
+@code {    
+
+    protected async override Task OnInitializedAsync()
+    {
+        await HubClient.StartAsync();
+
+        await ClientWatchDogService.StartAsync();
+    }
+
+    public void Dispose()
+    {
+        ClientWatchDogService.StopAsync();
+    }
+}

@@ -1,0 +1,43 @@
+﻿@using TradingCoins.Shared.Utilitis
+
+<div class="ts-container">    
+    <div class="ts-item ts-item-btn" onclick="@(async () => await btn_Clicked(incrementUp: false))">
+        <i class="fa-solid fa-chevron-left" />
+    </div>
+    <div class="ts-item">
+        @if (ValueFunc != null)
+        {
+            <span>
+                @ValueFunc()
+            </span>
+        }
+        else
+        {
+            <span>
+                ---
+            </span>
+        }
+    </div>
+    <div class="ts-item ts-item-btn" onclick="@(async () => await btn_Clicked(incrementUp: true))">
+        <i class="fa-solid fa-chevron-right" />
+    </div>
+</div>
+
+@code{
+
+    [Parameter]
+    public Func<string>? ValueFunc { get; set; }
+
+    [Parameter]
+    public Func<bool, Task>? BtnFuncAsync { get; set; }    
+
+
+    private async Task btn_Clicked(bool incrementUp)
+    {
+        if (BtnFuncAsync == null)
+            return;
+
+        await BtnFuncAsync(incrementUp);
+
+    }   
+}

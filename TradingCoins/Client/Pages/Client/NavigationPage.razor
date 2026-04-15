@@ -1,0 +1,65 @@
+﻿@using TradingCoins.Client.Abstraction
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+
+<div class="ts-container">
+    <div class="ts-item-token">
+        <div class="ts-cursor-pointer" onclick=@btnToken_Clicked>
+            <i class="@getItemClass("fa-solid fa-house", 0)" />
+        </div>
+    </div>
+    <div class="ts-item-top-token">
+        <div class="ts-cursor-pointer" onclick=@btnTopToken_Clicked>
+            <i class="@getItemClass("fa-solid fa-list", 1)" />
+        </div>
+    </div>    
+    <div class="ts-item-settings">
+        <div class="ts-cursor-pointer" onclick=@btnSettings_Clicked>
+            <i class="@getItemClass("fa-solid fa-gear", 2)" />
+        </div>
+    </div>
+</div>
+
+@code {
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private string getItemClass(string source, int pageIndex)
+    {
+        return pageIndex == ClientSettings.CurrentPage.Value
+            ? source
+            : $"{source} ts-text-inactive";
+    }
+
+    private async Task btnToken_Clicked()
+    {
+        await ClientSettings.CurrentPage.Set(0);
+    }    
+
+    private async Task btnTopToken_Clicked()
+    {
+        await ClientSettings.CurrentPage.Set(1);
+    }
+
+    private async Task btnSettings_Clicked()
+    {
+        await ClientSettings.CurrentPage.Set(2);
+    }
+}

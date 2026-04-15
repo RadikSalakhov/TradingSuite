@@ -1,0 +1,75 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Shared.Data
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+
+<div class="ts-container">    
+    <div class="ts-item ts-item-top-token-mode-trending ts-cursor-pointer" onclick=@(async () => await btnTopTokenMode_Clicked(TopTokenMode.TRENDING))>
+        @if (ClientSettings.TopTokenMode.Value == TopTokenMode.TRENDING)
+        {
+            <i class="fa-solid fa-arrow-trend-up ts-text-highlighted-b"></i>
+        }        
+        else
+        {
+            <i class="fa-solid fa-arrow-trend-up ts-text-inactive"></i>
+        }
+    </div>
+    <div class="ts-item ts-item-top-token-mode-top ts-cursor-pointer" onclick=@(async () => await btnTopTokenMode_Clicked(TopTokenMode.TOP))>
+        @if (ClientSettings.TopTokenMode.Value == TopTokenMode.TOP)
+        {
+            <i class="fa-solid fa-t ts-text-highlighted-b"></i>
+            <i class="fa-solid fa-o ts-text-highlighted-b"></i>
+            <i class="fa-solid fa-p ts-text-highlighted-b"></i>
+        }
+        else
+        {
+            <i class="fa-solid fa-t ts-text-inactive"></i>
+            <i class="fa-solid fa-o ts-text-inactive"></i>
+            <i class="fa-solid fa-p ts-text-inactive"></i>
+        }
+    </div>
+    <div class="ts-item ts-item-top-token-mode-new ts-cursor-pointer" onclick=@(async () => await btnTopTokenMode_Clicked(TopTokenMode.NEW))>
+        @if (ClientSettings.TopTokenMode.Value == TopTokenMode.NEW)
+        {
+            <i class="fa-solid fa-n ts-text-highlighted-b"></i>
+            <i class="fa-solid fa-e ts-text-highlighted-b"></i>
+            <i class="fa-solid fa-w ts-text-highlighted-b"></i>
+        }
+        else
+        {
+            <i class="fa-solid fa-n ts-text-inactive"></i>
+            <i class="fa-solid fa-e ts-text-inactive"></i>
+            <i class="fa-solid fa-w ts-text-inactive"></i>
+        }
+    </div>
+</div>
+
+@code {
+    private string? PasswordValue;
+
+    private SortMode SortMode => ClientSettings.SortMode.Value;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }       
+
+    private async Task btnTopTokenMode_Clicked(TopTokenMode topTokenMode)
+    {
+        await ClientSettings.TopTokenMode.Set(topTokenMode);
+    }
+}

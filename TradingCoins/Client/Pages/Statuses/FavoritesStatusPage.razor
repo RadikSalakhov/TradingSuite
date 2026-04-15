@@ -1,0 +1,77 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+
+<div class="ts-container">
+    @{
+        var missingAmount = ClientCache.SolTokenInfoFavorites.GetFavoritesCountToDisplay(
+            ClientCache.SolToken,
+            ServerSettings,
+            includeMarkedSPO: true,
+            showAll: false);
+
+        var totalAmount = ClientCache.SolTokenInfoFavorites.GetFavoritesCountToDisplay(
+            ClientCache.SolToken,
+            ServerSettings,
+            includeMarkedSPO: true,
+            showAll: true);
+
+        <div class="@ClientUtilities.GetItemClassByValue("missing-amount", -missingAmount)">
+            @CommonUtilities.ToDefaultString(missingAmount, decimals: 0)
+        </div>
+        <div class="@ClientUtilities.GetItemClassByValue("total-amount", -missingAmount)">
+            @CommonUtilities.ToDefaultString(totalAmount, decimals: 0)
+        </div>
+    }    
+</div>
+
+@code {
+
+    private ServerSettings ServerSettings => ClientCache.ServerSettings.Get();
+
+    private ServerStatusEntity ServerStatus => ClientCache.ServerStatus.Get();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        ClientSettings.Updated += clientSettings_Updated;
+
+        ClientCache.ServerSettings.Updated += serverSettings_Updated;
+
+        ClientCache.SolTokenInfoFavorites.Updated += solTokenInfoFavorites_Updated;        
+    }
+
+    public void Dispose()
+    {
+        ClientCache.ServerSettings.Updated -= serverSettings_Updated;
+
+        ClientSettings.Updated -= clientSettings_Updated;
+
+        ClientCache.SolTokenInfoFavorites.Updated -= solTokenInfoFavorites_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task serverSettings_Updated(IEnumerable<ServerSettings> entities)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task solTokenInfoFavorites_Updated(IEnumerable<SolTokenInfoEntity> entities)
+    {
+        await InvokeAsync(StateHasChanged);
+    }   
+}

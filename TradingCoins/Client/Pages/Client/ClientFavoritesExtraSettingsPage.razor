@@ -1,0 +1,38 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Data
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+
+<div class="ts-container">
+    <div class="@ClientUtilities.GetItemClass("btn-show-all", isButton: true, isInactive: !ClientSettings.ShowAllFavorites.Value)" onclick=@btnShowAll_Clicked>
+        SHOW ALL
+    </div>
+</div>
+
+@code {
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task btnShowAll_Clicked()
+    {
+        await ClientSettings.ShowAllFavorites.Toggle();
+    }
+}

@@ -1,0 +1,112 @@
+﻿@using TradingCoins.Client.Abstraction
+
+@using TradingCoins.Client.Pages.Client
+@using TradingCoins.Client.Pages.Server
+@using TradingCoins.Client.Pages.Settings
+@using TradingCoins.Client.Pages.Statuses
+@using TradingCoins.Client.Pages.Tokens
+@using TradingCoins.Shared.Abstraction
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+
+<div class="ts-desktop-container">
+    @*Row 1*@
+    <div class="ts-desktop-item-general-status ts-cell">
+        <GeneralStatusDesktopPage />
+    </div>
+    <div class="ts-desktop-item-client-sort-settings ts-cell">
+        @if (ClientSettings.CurrentPage.Value == 0)
+        {
+            <ClientSortSettingsPage />
+        }
+        else if (ClientSettings.CurrentPage.Value == 1)
+        {
+            <ServerFavoritesSettingsPage />
+        }
+    </div>        
+    <div class="ts-desktop-item-client-filter-settings ts-cell">
+        @if (ClientSettings.CurrentPage.Value == 0)
+        {
+            <ClientFilterSettingsPage />
+        }
+        else if (ClientSettings.CurrentPage.Value == 1)
+        {
+            <ClientFavoritesExtraSettingsPage />
+        }
+    </div>
+    <div class="ts-desktop-item-client-limit-settings ts-cell">
+        @if (ClientSettings.CurrentPage.Value == 0)
+        {
+            <ClientLimitSettingsPage />
+        }
+    </div>        
+    <div class="ts-desktop-item-selected-pnl-status ts-cell">
+        <SelectedPNLStatusPage />
+    </div>
+    <div class="ts-desktop-item-balance-commited-pnl-status ts-cell">
+        <BalanceCommitedPNLStatusPage />
+    </div>        
+    <div class="ts-desktop-item-navigation ts-cell">
+        <NavigationPage />
+    </div>
+    @*Row 2*@
+    <div class="ts-desktop-item-server-settings ts-cell">
+        <ServerControlSettingsPage />
+    </div>        
+    @*Row 3*@
+    <div class="ts-desktop-item-main ts-cell">
+        @if (ClientSettings.CurrentPage.Value == 0)
+        {
+            <TokensContainerPage />
+        }
+        else if (ClientSettings.CurrentPage.Value == 1)
+        {
+            <TopTokensContainerPage />
+        }            
+        else if (ClientSettings.CurrentPage.Value == 2)
+        {
+            <SettingsContainerPage/>
+        }
+    </div>
+    <div class="ts-desktop-item-prices ts-cell">
+        <PricesPage />
+    </div>
+    @*Row 4*@
+    <div class="ts-desktop-item-usd-status ts-cell">
+        <UsdStatusPage />
+    </div>        
+    @*Row 5*@
+    <div class="ts-desktop-item-rising-status ts-cell">
+        <RisingStatusPage />
+    </div>
+    @*Row 6*@
+    <div class="ts-desktop-item-favorites-tokens ts-cell">
+        <FavoritesStatusPage />
+    </div>        
+    @*Row 7*@
+    <div class="ts-desktop-item-info-status ts-cell">
+        <InfoStatusPage />
+    </div>
+</div>
+
+@code
+{
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;        
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }    
+}

@@ -1,0 +1,109 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Shared.Data
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+
+<div class="ts-container">
+    <div class="ts-item ts-item-filter-mode-dashboard ts-cursor-pointer" onclick=@(async () => await btnFilterMode_Clicked(FilterMode.DASHBOARD))>
+        <i class="@getIconClass(FilterMode.DASHBOARD)" />
+    </div>
+    <div class="ts-item ts-item-filter-mode-trading-bot-enabled ts-cursor-pointer" onclick=@(async () => await btnFilterMode_Clicked(FilterMode.TRADING_BOT_ENABLED))>
+        <i class="@getIconClass(FilterMode.TRADING_BOT_ENABLED)" />
+    </div>
+    <div class="ts-item ts-item-filter-mode-has-transactions ts-cursor-pointer" onclick=@(async () => await btnFilterMode_Clicked(FilterMode.HAS_TRANSACTIONS))>
+        <i class="@getIconClass(FilterMode.HAS_TRANSACTIONS)" />
+    </div>
+    <div class="ts-item ts-item-filter-mode-favorites ts-cursor-pointer" onclick=@(async () => await btnFilterMode_Clicked(FilterMode.FAVORITES))>
+        <i class="@getIconClass(FilterMode.FAVORITES)" />
+    </div>
+    <div class="ts-item ts-item-filter-mode-trending ts-cursor-pointer" onclick=@(async () => await btnFilterMode_Clicked(FilterMode.TRENDING))>
+        <i class="@getIconClass(FilterMode.TRENDING)" />
+    </div>
+    <div class="ts-item ts-item-filter-mode-bookmarked ts-cursor-pointer" onclick=@(async () => await btnFilterMode_Clicked(FilterMode.BOOKMARKED))>
+        <i class="@getIconClass(FilterMode.BOOKMARKED)" />
+    </div>
+    <div class="ts-item ts-item-filter-mode-frozen ts-cursor-pointer" onclick=@(async () => await btnFilterMode_Clicked(FilterMode.FROZEN))>
+        <i class="@getIconClass(FilterMode.FROZEN)" />
+    </div>    
+    <div class="ts-item ts-item-filter-mode-expired ts-cursor-pointer" onclick=@(async () => await btnFilterMode_Clicked(FilterMode.EXPIRED))>
+        <i class="@getIconClass(FilterMode.EXPIRED)" />
+    </div>    
+</div>
+
+@code {
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task btnFilterMode_Clicked(FilterMode filterMode)
+    {
+        await ClientSettings.FilterMode.SetWithExcludeModeToggle(filterMode);
+    }
+
+    private string getIconClass(FilterMode filterMode)
+    {
+        string classIcon;
+
+        if (filterMode == FilterMode.DASHBOARD)
+            classIcon = "fa-solid fa-gauge";
+        else if (filterMode == FilterMode.TRADING_BOT_ENABLED)
+            classIcon = "fa-solid fa-robot";
+        else if (filterMode == FilterMode.LAST_TRANSACTION_SELL)
+            classIcon = "fa-solid fa-square-check";
+        else if (filterMode == FilterMode.LAST_TRANSACTION_BUY)
+            classIcon = "fa-solid fa-circle-check";        
+        else if (filterMode == FilterMode.FAVORITES)
+            classIcon = "fa-solid fa-star";
+        else if (filterMode == FilterMode.TRENDING)
+            classIcon = "fa-solid fa-arrow-trend-up";
+        else if (filterMode == FilterMode.BOOKMARKED)
+            classIcon = "fa-solid fa-bookmark";
+        else if (filterMode == FilterMode.FROZEN)
+            classIcon = "fa-solid fa-snowflake";
+        else if (filterMode == FilterMode.PRICE_CHANGE_MINUS)
+            classIcon = "fa-solid fa-arrow-down";
+        else if (filterMode == FilterMode.PRICE_CHANGE_PLUS)
+            classIcon = "fa-solid fa-arrow-up";        
+        else if (filterMode == FilterMode.SUSPENDED)
+            classIcon = "fa-solid fa-pause";
+        else if (filterMode == FilterMode.PARKED)
+            classIcon = "fa-solid fa-square-parking";
+        else if (filterMode == FilterMode.OBSOLETE)
+            classIcon = "fa-solid fa-hand";
+        else if (filterMode == FilterMode.HAS_TRANSACTIONS)
+            classIcon = "fa-solid  fa-t";
+        else if (filterMode == FilterMode.EXPIRED)
+            classIcon = "fa-solid  fa-circle-xmark";
+        else
+            classIcon = string.Empty;
+
+        string classHighligt;
+        if (filterMode == ClientSettings.FilterMode.Value)
+        {
+            classHighligt = ClientSettings.FilterMode.ExcludeMode
+                ? "ts-text-highlighted-d"
+                : string.Empty;
+
+        }
+        else
+            classHighligt = "ts-text-inactive";
+
+        return $"{classIcon} {classHighligt}";
+    }
+}

@@ -1,0 +1,159 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Components
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+@inject ITradingClientService TradingClient
+
+<div class="ts-container">
+    @{
+        var solToken = ClientCache.SolToken.GetSolTokenOrDefault(Address, defaultSolTokenInfo: DefaultSolTokenInfo);
+        var sortMode = ClientSettings.SortMode.Value;
+
+        @*Row 1*@
+        <div class="@getItemClassPriceChange(solToken, "m5")" onclick=@(async () => await btnSortMode_Clicked(SortMode.PRICE_CHANGE_M5))>
+            @getPriceChangeString(solToken.SolTokenInfo.PriceChange.M5)
+        </div>
+        <div class="@getItemClassPriceChange(solToken, "h1")" onclick=@(async () => await btnSortMode_Clicked(SortMode.PRICE_CHANGE_H1))>
+            @getPriceChangeString(solToken.SolTokenInfo.PriceChange.H1)
+        </div>
+        <div class="@getItemClassPriceChange(solToken, "h6")" onclick=@(async () => await btnSortMode_Clicked(SortMode.PRICE_CHANGE_H6))>
+            @getPriceChangeString(solToken.SolTokenInfo.PriceChange.H6)
+        </div>
+        <div class="@getItemClassPriceChange(solToken, "h24")" onclick=@(async () => await btnSortMode_Clicked(SortMode.PRICE_CHANGE_H24))>
+            @getPriceChangeString(solToken.SolTokenInfo.PriceChange.H24)
+        </div>
+        @*Row 2*@
+        <div class="@getItemClassTxns(solToken, "m5")" onclick=@(async () => await btnSortMode_Clicked(SortMode.TXNS_M5))>
+            @CommonUtilities.ToDefaultString(solToken.SolTokenInfo.TxnsTotal.M5, decimals: 0, compressValue: true)
+        </div>
+        <div class="@getItemClassTxns(solToken, "h1")" onclick=@(async () => await btnSortMode_Clicked(SortMode.TXNS_H1))>
+            @CommonUtilities.ToDefaultString(solToken.SolTokenInfo.TxnsTotal.H1, decimals: 0, compressValue: true)
+        </div>
+        <div class="@getItemClassTxns(solToken, "h6")" onclick=@(async () => await btnSortMode_Clicked(SortMode.TXNS_H6))>
+            @CommonUtilities.ToDefaultString(solToken.SolTokenInfo.TxnsTotal.H6, decimals: 0, compressValue: true)
+        </div>
+        <div class="@getItemClassTxns(solToken, "h24")" onclick=@(async () => await btnSortMode_Clicked(SortMode.TXNS_H24))>
+            @CommonUtilities.ToDefaultString(solToken.SolTokenInfo.TxnsTotal.H24, decimals: 0, compressValue: true)
+        </div>
+        @*Row 3*@
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "organic-score", isButton: true, isHighlightedA: sortMode == SortMode.ORGANIC_SCORE)" onclick=@(async () => await btnSortMode_Clicked(SortMode.ORGANIC_SCORE))>
+            @CommonUtilities.ToDefaultString(solToken.SolTokenInfo.OrganicScore, decimals: 1)
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "holders-amount", isButton: true, isHighlightedA: sortMode == SortMode.HOLDERS_AMOUNT)" onclick=@(async () => await btnSortMode_Clicked(SortMode.HOLDERS_AMOUNT))>
+            @CommonUtilities.ToDefaultString(solToken.SolTokenInfo.HoldersAmount, decimals: 0, compressValue: true)
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "top-holders", isButton: true, isHighlightedA: sortMode == SortMode.TOP_HOLDERS)" onclick=@(async () => await btnSortMode_Clicked(SortMode.TOP_HOLDERS))>
+            @CommonUtilities.ToPercentageString(solToken.SolTokenInfo.TopHoldersCoeff, decimals: 1)
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "graduation-days", isButton: true, isHighlightedA: sortMode == SortMode.GRADUATION_DAYS)" onclick=@(async () => await btnSortMode_Clicked(SortMode.GRADUATION_DAYS))>
+            @CommonUtilities.ToDefaultString(solToken.SolTokenInfo.GraduationDays, decimals: 1, compressValue: true)
+        </div>        
+        @*Row 4*@        
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "local-pnl-median", isButton: true, isHighlightedA: sortMode == SortMode.LOCAL_PNL_MEDIAN)" onclick=@(async () => await btnSortMode_Clicked(SortMode.LOCAL_PNL_MEDIAN))>
+            @CommonUtilities.ToPercentageString(solToken.GetLocalPnlMedianCoeff(), decimals: 1, includeSign: true)
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "threshold-status")">
+            @solToken.GetThresholdStatus(ServerSettings)
+        </div>        
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "price-range-median", isButton: true, isHighlightedA: sortMode == SortMode.PRICE_RANGE_MEDIAN)" onclick=@(async () => await btnSortMode_Clicked(SortMode.PRICE_RANGE_MEDIAN))>
+            <ToolTip Tip="@getItemPriceRangeMediaToolTip(solToken)" MinWidth="75">
+                @CommonUtilities.ToDefaultString(solToken.SolTokenPriceRange.PriceRangeCoeff_Median, decimals: 2)
+            </ToolTip>
+        </div>
+    }
+</div>
+
+
+@code {
+    [Parameter]
+    public string Address { get; set; } = string.Empty;
+
+    [Parameter]
+    public SolTokenInfoEntity? DefaultSolTokenInfo { get; set; }
+
+    private ServerSettings ServerSettings => ClientCache.ServerSettings.Get();    
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+
+        ClientCache.SolToken.Updated += solToken_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+
+        ClientCache.SolToken.Updated -= solToken_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task solToken_Updated(IEnumerable<SolTokenEntity> solTokenEntities)
+    {
+        if (solTokenEntities != null && solTokenEntities.Any(v => v.Address == Address))
+            await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task btnSortMode_Clicked(SortMode sortMode)
+    {
+        await ClientSettings.SortMode.Set(sortMode);
+    }
+
+    private string getItemClassPriceChange(SolTokenEntity solToken, string timeInterval)
+    {
+        var sortMode = ClientSettings.SortMode.Value;
+
+        var isHighlighted =
+            timeInterval == "m5" && sortMode == SortMode.PRICE_CHANGE_M5 ||
+            timeInterval == "h1" && sortMode == SortMode.PRICE_CHANGE_H1 ||
+            timeInterval == "h6" && sortMode == SortMode.PRICE_CHANGE_H6 ||
+            timeInterval == "h24" && sortMode == SortMode.PRICE_CHANGE_H24;
+
+        return ClientUtilities.GetItemClassByToken(solToken, $"price-change-{timeInterval}", isButton: true, isHighlightedA: isHighlighted);
+    }
+
+    private string getItemClassTxns(SolTokenEntity solToken, string timeInterval)
+    {
+        var sortMode = ClientSettings.SortMode.Value;
+
+        var isHighlighted =
+            timeInterval == "m5" && sortMode == SortMode.TXNS_M5 ||
+            timeInterval == "h1" && sortMode == SortMode.TXNS_H1 ||
+            timeInterval == "h6" && sortMode == SortMode.TXNS_H6 ||
+            timeInterval == "h24" && sortMode == SortMode.TXNS_H24;
+
+        return ClientUtilities.GetItemClassByToken(solToken, $"txns-{timeInterval}", isButton: true, isHighlightedA: isHighlighted);
+    }
+
+    private string getItemPriceRangeMediaToolTip(SolTokenEntity solToken)
+    {
+        var str15M = CommonUtilities.ToDefaultString(solToken.SolTokenPriceRange.PriceRangeCoeff_15M, decimals: 2);
+        var str1H = CommonUtilities.ToDefaultString(solToken.SolTokenPriceRange.PriceRangeCoeff_1H, decimals: 2);
+        var str4H = CommonUtilities.ToDefaultString(solToken.SolTokenPriceRange.PriceRangeCoeff_4H, decimals: 2);
+        var str1D = CommonUtilities.ToDefaultString(solToken.SolTokenPriceRange.PriceRangeCoeff_1D, decimals: 2);
+
+        return $"15M: {str15M}\n1H: {str1H}\n4H: {str4H}\n1D: {str1D}";
+    }
+
+    private string getPriceChangeString(decimal priceChange)
+    {
+        var decimals = Math.Abs(priceChange) < 0.1M ? 1 : 0;
+        return CommonUtilities.ToPercentageString(priceChange, decimals: decimals, maxValue: 99.99M, includeSign: true);
+    }    
+}

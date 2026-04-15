@@ -1,0 +1,200 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Pages.Settings.Controls
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+@inject ITradingClientService TradingClient
+
+<div class="ts-container">
+    @* Caption *@
+    <div class="@ClientUtilities.GetItemClass("caption")">THRESHOLDS / LIMITS</div>
+    @* PNL *@
+    <div class="@ClientUtilities.GetItemClass("pnl-minus")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToPercentageString(ServerSettings.Threshold.PnlMinusThreshold, decimals: 0, includeSign: true))" BtnFuncAsync="@btnPnlMinus_Clicked" />
+    </div>
+    <div class="@ClientUtilities.GetItemClass("pnl-caption")">
+        PNL
+    </div>    
+    <div class="@ClientUtilities.GetItemClass("pnl-plus")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToPercentageString(ServerSettings.Threshold.PnlPlusThreshold, decimals: 0, includeSign: true))" BtnFuncAsync="@btnPnlPlus_Clicked" />
+    </div>    
+    @* LOCAL-A *@
+    <div class="@ClientUtilities.GetItemClass("local-a-minus")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToPercentageString(ServerSettings.Threshold.LocalAMinusThreshold, decimals: 0, includeSign: true))" BtnFuncAsync="@btnLocalAMinus_Clicked" />
+    </div>
+    <div class="@ClientUtilities.GetItemClass("local-a-caption")">
+        LOCAL - A
+    </div>
+    <div class="@ClientUtilities.GetItemClass("local-a-plus")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToPercentageString(ServerSettings.Threshold.LocalAPlusThreshold, decimals: 0, includeSign: true))" BtnFuncAsync="@btnLocalAPlus_Clicked" />
+    </div>
+    @* LOCAL-B *@
+    <div class="@ClientUtilities.GetItemClass("local-b-minus")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToPercentageString(ServerSettings.Threshold.LocalBMinusThreshold, decimals: 0, includeSign: true))" BtnFuncAsync="@btnLocalBMinus_Clicked" />
+    </div>
+    <div class="@ClientUtilities.GetItemClass("local-b-caption")">
+        LOCAL - B
+    </div>
+    <div class="@ClientUtilities.GetItemClass("local-b-plus")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToPercentageString(ServerSettings.Threshold.LocalBPlusThreshold, decimals: 0, includeSign: true))" BtnFuncAsync="@btnLocalBPlus_Clicked" />
+    </div>    
+    @* LOCAL-M *@
+    <div class="@ClientUtilities.GetItemClass("local-m-minus")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToPercentageString(ServerSettings.Threshold.LocalMMinusThreshold, decimals: 0, includeSign: true))" BtnFuncAsync="@btnLocalMMinus_Clicked" />
+    </div>
+    <div class="@ClientUtilities.GetItemClass("local-m-caption")">
+        LOCAL - M
+    </div>
+    <div class="@ClientUtilities.GetItemClass("local-m-plus")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToPercentageString(ServerSettings.Threshold.LocalMPlusThreshold, decimals: 0, includeSign: true))" BtnFuncAsync="@btnLocalMPlus_Clicked" />
+    </div>
+    @* CHANGE-A *@
+    <div class="@ClientUtilities.GetItemClass("change-a-minus")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToPercentageString(ServerSettings.Threshold.ChangeAMinusThreshold, decimals: 0, includeSign: true))" BtnFuncAsync="@btnChangeAMinus_Clicked" />
+    </div>
+    <div class="@ClientUtilities.GetItemClass("change-a-caption")">
+        CHANGE - A
+    </div>
+    <div class="@ClientUtilities.GetItemClass("change-a-plus")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToPercentageString(ServerSettings.Threshold.ChangeAPlusThreshold, decimals: 0, includeSign: true))" BtnFuncAsync="@btnChangeAPlus_Clicked" />
+    </div>
+    @* CHANGE-B *@
+    <div class="@ClientUtilities.GetItemClass("change-b-minus")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToPercentageString(ServerSettings.Threshold.ChangeBMinusThreshold, decimals: 0, includeSign: true))" BtnFuncAsync="@btnChangeBMinus_Clicked" />
+    </div>
+    <div class="@ClientUtilities.GetItemClass("change-b-caption")">
+        CHANGE - B
+    </div>
+    <div class="@ClientUtilities.GetItemClass("change-b-plus")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToPercentageString(ServerSettings.Threshold.ChangeBPlusThreshold, decimals: 0, includeSign: true))" BtnFuncAsync="@btnChangeBPlus_Clicked" />
+    </div>    
+</div>
+
+@code{
+
+    private ServerSettings ServerSettings => ClientCache.ServerSettings.Get();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;        
+
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverTime)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /*PNL*/
+    private async Task btnPnlMinus_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Threshold.IncrementPnlMinusThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnPnlPlus_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Threshold.IncrementPnlPlusThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    /*LOCAL-A*/
+    private async Task btnLocalAMinus_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Threshold.IncrementLocalAMinusThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnLocalAPlus_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Threshold.IncrementLocalAPlusThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    /*LOCAL-B*/
+    private async Task btnLocalBMinus_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Threshold.IncrementLocalBMinusThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnLocalBPlus_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Threshold.IncrementLocalBPlusThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+
+    /*LOCAL-M*/
+    private async Task btnLocalMMinus_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Threshold.IncrementLocalMMinusThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnLocalMPlus_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Threshold.IncrementLocalMPlusThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    /*CHANGE-A*/
+    private async Task btnChangeAMinus_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Threshold.IncrementChangeAMinusThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnChangeAPlus_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Threshold.IncrementChangeAPlusThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    /*CHANGE-B*/
+    private async Task btnChangeBMinus_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Threshold.IncrementChangeBMinusThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnChangeBPlus_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Threshold.IncrementChangeBPlusThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+}

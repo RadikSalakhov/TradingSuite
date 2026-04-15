@@ -1,0 +1,116 @@
+﻿@page "/"
+@using TradingCoins.Client.Abstraction
+
+@using TradingCoins.Client.Pages.Client
+@using TradingCoins.Client.Pages.Server
+@using TradingCoins.Client.Pages.Settings
+@using TradingCoins.Client.Pages.Statuses
+@using TradingCoins.Client.Pages.Tokens
+@using TradingCoins.Client.Services
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Entities
+
+@implements IDisposable
+
+@inject IBrowserService BrowserService
+@inject ICacheService ClientCache
+@inject IClientSettingsService ClientSettings
+@inject ITradingClientService TradingClient
+
+<PageTitle>Trading Coins</PageTitle>
+
+<div class="ts-container">
+    @if (!string.IsNullOrWhiteSpace(ServerStatus.Version) && ServerStatus.Version != ClientUtilities.GetVersionText())
+    {
+        <div class="ts-item-new-version">
+            <NewVersionPage />
+        </div>
+    }
+    else if (_isAuthenticated)
+    {
+        @if (ClientSettings.WindowSize.IsDesktop)
+        {
+            <div class="ts-item-main">
+                <IndexDesktop />
+            </div>
+        }
+        else
+        {
+            <div class="ts-item-main">
+                <IndexMobile />
+            </div>
+        }
+    }
+    else
+    {
+        <div class="ts-item ts-item-password">
+            <InputText @bind-Value=@PasswordValue type="password" style="width: 100%" />
+        </div>
+    }
+</div>
+
+
+@code
+{
+    private ServerStatusEntity ServerStatus => ClientCache.ServerStatus.Get();
+
+    private bool _isAuthenticated;
+
+    private string? PasswordValue;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await BrowserService.InitializeResizeListener(this);
+
+            await UpdateWindowSize();            
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        TradingClientService.PasswordFunc =
+        () =>
+        {
+            return PasswordValue ?? string.Empty;
+        };
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;
+        ClientSettings.Updated += clientSettings_Updated;        
+    }
+
+    public void Dispose()
+    {
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;
+        ClientSettings.Updated -= clientSettings_Updated;
+    }
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverTime)
+    {
+        if (!_isAuthenticated && !string.IsNullOrWhiteSpace(PasswordValue))
+        {
+            var result = await TradingClient.CheckAuthentication();
+            if (result)
+                _isAuthenticated = true;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task UpdateWindowSize()
+    {
+        var windowSize = await BrowserService.GetWindowSize();
+
+        await ClientSettings.WindowSize.Set(windowSize);
+    }
+}

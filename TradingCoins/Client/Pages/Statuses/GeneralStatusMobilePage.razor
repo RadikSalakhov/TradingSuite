@@ -1,0 +1,90 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Hubs
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject IHubClient HubClient
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+
+<div class="ts-container">    
+    @if (HubClient.IsConnected)
+    {
+        <div class="ts-item ts-item-time">
+            @ServerStatus.ServerTime.ToString("HH:mm:ss")
+        </div>
+    }
+    else
+    {
+        <div class="ts-item ts-item-time ts-item-time-timeout">
+            CON.LOST
+        </div>
+    }    
+    <div class="ts-item ts-item-transactions-status">
+        <div class="ts-item-transactions-status-element">
+            <i class="fa-solid fa-upload" />
+            @SolnetClientStatus.TransactionsAmount_Created
+        </div>
+        <div class="ts-item-transactions-status-element">
+            <i class="fa-solid fa-hourglass" />
+            @SolnetClientStatus.TransactionsAmount_Processing
+        </div>        
+    </div>    
+</div>
+
+@code {
+    private ServerStatusEntity ServerStatus => ClientCache.ServerStatus.Get();
+
+    private SolnetStatus SolnetClientStatus => ServerStatus.SolnetClientStatus;
+
+    private decimal TokensBalance => SolnetClientStatus.TokensBalance;
+
+    private decimal TotalBalance => SolnetClientStatus.SolBalance + TokensBalance;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        HubClient.StateChanged += hubClient_StateChanged;
+
+        ClientSettings.Updated += clientSettings_Updated;
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;
+    }
+
+    public void Dispose()
+    {
+        HubClient.StateChanged -= hubClient_StateChanged;
+
+        ClientSettings.Updated -= clientSettings_Updated;
+
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;
+    }
+
+    private async Task hubClient_StateChanged()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverStatus)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+    
+
+    private string getItemClass(string name, decimal value)
+    {
+        var extraClass = value >= 0 ? "ts-background-color-plus" : "ts-background-color-minus";
+
+        return $"ts-item ts-item-{name} {extraClass}";
+    }
+}

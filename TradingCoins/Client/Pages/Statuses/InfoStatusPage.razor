@@ -1,0 +1,36 @@
+﻿@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Entities
+@implements IDisposable
+
+@inject ICacheService ClientCache
+
+<div class="ts-container">
+    @{        
+        <div class="ts-item ts-item-status">
+            @Status
+        </div>
+    }
+</div>
+
+@code {
+    public ServerStatusEntity ServerStatus => ClientCache.ServerStatus.Get();
+
+    public string Status => $"{ServerStatus.LastSwapTransactionStatus}";
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;
+    }
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverStatus)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+}

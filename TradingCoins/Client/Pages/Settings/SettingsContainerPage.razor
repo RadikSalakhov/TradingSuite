@@ -1,0 +1,58 @@
+﻿@using System.Drawing;
+@using TradingCoins.Client.Abstraction
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+
+<div style="overflow-y:auto;height:@HeightStr;">
+    <div class="ts-container">
+        @*Column 1*@
+        <div class="ts-item ts-item-trading">
+            <SettingsTradingPage />
+        </div>        
+        <div class="ts-item ts-item-grid-trading">
+            <SettingsGridTradingPage />
+        </div>
+        <div class="ts-item ts-item-autobuy">
+            <SettingsAutoBuyPage />
+        </div>
+        @*Column 1*@                
+        <div class="ts-item ts-item-limit">
+            <SettingsLimitPage />
+        </div>
+        <div class="ts-item ts-item-threshold">
+            <SettingsThresholdPage />
+        </div>
+        <div class="ts-item ts-item-autosell">
+            <SettingsAutoSellPage />
+        </div>
+        @*Column 2*@
+        <div class="ts-item ts-item-telegram">
+            <SettingsTelegramPage />
+        </div>
+        <div class="ts-item ts-item-general">
+            <SettingsGeneralPage />
+        </div>
+    </div>
+</div>
+
+@code{
+
+    private string HeightStr => $"{ClientSettings.WindowSize.ClientAreaHeight}px";
+
+    protected override async Task OnInitializedAsync()
+    {
+        ClientSettings.Updated += clientSettings_Updated;        
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+}

@@ -1,0 +1,76 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Hubs
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject ICacheService ClientCache
+
+@{
+    var totalPNLMinus = ClientCache.SolToken.GetTotalPNL(mode: false);
+    var totalPNLPlus = ClientCache.SolToken.GetTotalPNL(mode: true);
+}
+
+<div class="ts-container">    
+    @*Row 1*@
+    <div class="@ClientUtilities.GetItemClassByValue("sol-balance", SolBalance)">
+        @CommonUtilities.ToDefaultString(SolBalance, decimals: 2)
+    </div>    
+    <div class="@ClientUtilities.GetItemClassByValue("tokens-balance", TokensBalance)">        
+        @CommonUtilities.ToDefaultString(TokensBalance, decimals: 2)
+    </div>
+    <div class="@ClientUtilities.GetItemClassByValue("total-balance", TotalBalance)">
+        @CommonUtilities.ToDefaultString(TotalBalance, decimals: 2)
+    </div>
+    @*Row 2*@
+    <div class="@ClientUtilities.GetItemClassByValue("commited-pnl-total", CommitedPNLTotal)">
+        @CommonUtilities.ToDefaultString(CommitedPNLTotal, decimals: 2, includeSign: true)
+    </div>
+    <div class="@ClientUtilities.GetItemClassByValue("total-pnl", TotalPNL)">        
+        @CommonUtilities.ToDefaultString(TotalPNL, decimals: 2, includeSign: true)        
+    </div>
+    @*Row 3*@
+    <div class="@ClientUtilities.GetItemClassByValue("total-pnl-minus", totalPNLMinus)">
+        @CommonUtilities.ToDefaultString(totalPNLMinus, decimals: 2)
+    </div>
+    <div class="@ClientUtilities.GetItemClassByValue("total-pnl-plus", totalPNLPlus)">
+        @CommonUtilities.ToDefaultString(totalPNLPlus, decimals: 2)
+    </div>
+</div>
+
+@code {
+    private ServerStatusEntity ServerStatus => ClientCache.ServerStatus.Get();
+
+    private SolnetStatus SolnetStatus => ServerStatus.SolnetClientStatus;
+
+    private decimal SolBalance => SolnetStatus.SolBalance;    
+
+    private decimal TokensBalance => SolnetStatus.TokensBalance;
+
+    private decimal TotalBalance => SolnetStatus.GetTotalBalance();    
+
+    private decimal CommitedPNLTotal => ServerStatus.CommitedPNL.Total;
+
+    private decimal TotalPNL => ServerStatus.GetTotalPNL();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;        
+    }
+
+    public void Dispose()
+    {
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;        
+    }    
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverStatus)
+    {
+        await InvokeAsync(StateHasChanged);
+    }    
+}

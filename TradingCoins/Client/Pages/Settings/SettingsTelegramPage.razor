@@ -1,0 +1,174 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+@inject ITradingClientService TradingClient
+
+<div class="ts-container">
+    @* Caption *@
+    <div class="@ClientUtilities.GetItemClass("caption")">TELEGRAM</div>   
+    @* PnlEnabled *@
+    <div class="@ClientUtilities.GetItemClass("pnl-enabled-header")">PNL</div>
+    <div class="@ClientUtilities.GetItemClass("pnl-enabled-value")">
+        <div class="ts-item-btn" onclick="@(async () => await btnPnlEnabled_Clicked())">
+            @if (ServerSettings.Telegram.PnlEnabled)
+            {
+                <i class="fa-solid fa-toggle-on" />
+            }
+            else
+            {
+                <i class="fa-solid fa-toggle-off ts-text-inactive" />
+            }
+        </div>
+    </div>
+    @* SuspendedTransactionsEnabled *@
+    <div class="@ClientUtilities.GetItemClass("suspended-transactions-enabled-value")">
+        <div class="ts-item-btn" onclick="@(async () => await btnSuspendedTransactionsEnabled_Clicked())">
+            @if (ServerSettings.Telegram.SuspendedTransactionsEnabled)
+            {
+                <i class="fa-solid fa-toggle-on" />
+            }
+            else
+            {
+                <i class="fa-solid fa-toggle-off ts-text-inactive" />
+            }
+        </div>
+    </div>
+    <div class="@ClientUtilities.GetItemClass("suspended-transactions-enabled-header")">SUSPENDED TXNS</div>
+    @* LocalAEnabled *@
+    <div class="@ClientUtilities.GetItemClass("local-a-enabled-header")">LOCAL - A</div>
+    <div class="@ClientUtilities.GetItemClass("local-a-enabled-value")">
+        <div class="ts-item-btn" onclick="@(async () => await btnLocalAEnabled_Clicked())">
+            @if (ServerSettings.Telegram.LocalAEnabled)
+            {
+                <i class="fa-solid fa-toggle-on" />
+            }
+            else
+            {
+                <i class="fa-solid fa-toggle-off ts-text-inactive" />
+            }
+        </div>
+    </div>    
+    @* LocalBEnabled *@    
+    <div class="@ClientUtilities.GetItemClass("local-b-enabled-value")">
+        <div class="ts-item-btn" onclick="@(async () => await btnLocalBEnabled_Clicked())">
+            @if (ServerSettings.Telegram.LocalBEnabled)
+            {
+                <i class="fa-solid fa-toggle-on" />
+            }
+            else
+            {
+                <i class="fa-solid fa-toggle-off ts-text-inactive" />
+            }
+        </div>
+    </div>    
+    <div class="@ClientUtilities.GetItemClass("local-b-enabled-header")">LOCAL - B</div>    
+    @* ChangeAEnabled *@
+    <div class="@ClientUtilities.GetItemClass("change-a-enabled-header")">CHANGE - A</div>
+    <div class="@ClientUtilities.GetItemClass("change-a-enabled-value")">
+        <div class="ts-item-btn" onclick="@(async () => await btnChangeAEnabled_Clicked())">
+            @if (ServerSettings.Telegram.ChangeAEnabled)
+            {
+                <i class="fa-solid fa-toggle-on" />
+            }
+            else
+            {
+                <i class="fa-solid fa-toggle-off ts-text-inactive" />
+            }
+        </div>
+    </div>    
+    @* ChangeBEnabled *@    
+    <div class="@ClientUtilities.GetItemClass("change-b-enabled-value")">
+        <div class="ts-item-btn" onclick="@(async () => await btnChangeBEnabled_Clicked())">
+            @if (ServerSettings.Telegram.ChangeBEnabled)
+            {
+                <i class="fa-solid fa-toggle-on" />
+            }
+            else
+            {
+                <i class="fa-solid fa-toggle-off ts-text-inactive" />
+            }
+        </div>
+    </div>    
+    <div class="@ClientUtilities.GetItemClass("change-b-enabled-header")">CHANGE - B</div>
+</div>
+
+@code{
+
+    private ServerSettings ServerSettings => ClientCache.ServerSettings.Get();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;        
+
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverTime)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+    
+    private async Task btnPnlEnabled_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Telegram.TogglePnlEnabled();
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }    
+
+    private async Task btnSuspendedTransactionsEnabled_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Telegram.ToggleSuspendedTransactionsEnabled();
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnLocalAEnabled_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Telegram.ToggleLocalAEnabled();
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnLocalBEnabled_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Telegram.ToggleLocalBEnabled();
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnChangeAEnabled_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Telegram.ToggleChangeAEnabled();
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnChangeBEnabled_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Telegram.ToggleChangeBEnabled();
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+}

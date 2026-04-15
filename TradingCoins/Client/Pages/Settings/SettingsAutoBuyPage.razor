@@ -1,0 +1,114 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Pages.Settings.Controls
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+@inject ITradingClientService TradingClient
+
+<div class="ts-container">
+    @* Caption *@
+    <div class="@ClientUtilities.GetItemClass("caption")">
+        AUTO-BUY
+    </div>
+    @* UseIndicator *@
+    <div class="@ClientUtilities.GetItemClass("use-indicator-header")">USE INDICATOR</div>
+    <div class="@ClientUtilities.GetItemClass("use-indicator-value")">
+        <div class="ts-item-btn" onclick="@(async () => await btnUseIndicator_Clicked())">
+            @if (ServerSettings.AutoBuy.UseIndicator)
+            {
+                <i class="fa-solid fa-toggle-on" />
+            }
+            else
+            {
+                <i class="fa-solid fa-toggle-off ts-text-inactive" />
+            }
+        </div>
+    </div>
+    @* IndicatorAThreshold *@
+    <div class="@ClientUtilities.GetItemClass("indicator-a-threshold-header")">
+        <span>Indicator A Thr.</span>
+    </div>
+    <div class="@ClientUtilities.GetItemClass("indicator-a-threshold-value")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToDefaultString(ServerSettings.AutoBuy.IndicatorAThreshold, decimals: 0))" BtnFuncAsync="@btnIndicatorAThreshold_Clicked" />
+    </div>
+    @* IndicatorBThreshold *@
+    <div class="@ClientUtilities.GetItemClass("indicator-b-threshold-header")">
+        <span>Indicator B Thr.</span>
+    </div>
+    <div class="@ClientUtilities.GetItemClass("indicator-b-threshold-value")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToDefaultString(ServerSettings.AutoBuy.IndicatorBThreshold, decimals: 0))" BtnFuncAsync="@btnIndicatorBThreshold_Clicked" />
+    </div>
+    @* AutoBuyThreshold *@
+    <div class="@ClientUtilities.GetItemClass("autobuy-threshold-header")">Auto-Buy Threshold</div>
+    <div class="@ClientUtilities.GetItemClass("autobuy-threshold-value")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToPercentageString(ServerSettings.AutoBuy.AutoBuyThreshold, decimals: 0))" BtnFuncAsync="@btnAutoBuyThreshold_Clicked" />
+    </div>    
+</div>
+
+@code{    
+
+    private ServerSettings ServerSettings => ClientCache.ServerSettings.Get();    
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;        
+
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverTime)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task btnUseIndicator_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.AutoBuy.ToggleUseIndicator();
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnIndicatorAThreshold_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.AutoBuy.IncrementIndicatorAThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnIndicatorBThreshold_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.AutoBuy.IncrementIndicatorBThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnAutoBuyThreshold_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.AutoBuy.IncrementAutoBuyThreshold(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+
+}

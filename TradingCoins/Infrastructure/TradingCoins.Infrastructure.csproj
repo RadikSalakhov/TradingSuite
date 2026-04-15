@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Application\TradingCoins.Application.csproj" />
+    <ProjectReference Include="..\External\Solnet\Solnet.Examples\Solnet.Examples.csproj" />
+    <ProjectReference Include="..\External\Solnet\Solnet.Extensions\Solnet.Extensions.csproj" />
+    <ProjectReference Include="..\External\Solnet\Solnet.KeyStore\Solnet.KeyStore.csproj" />
+    <ProjectReference Include="..\External\Solnet\Solnet.Programs\Solnet.Programs.csproj" />
+    <ProjectReference Include="..\External\Solnet\Solnet.Rpc\Solnet.Rpc.csproj" />
+    <ProjectReference Include="..\External\Solnet\Solnet.Wallet\Solnet.Wallet.csproj" />
+    <ProjectReference Include="..\Shared\TradingCoins.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

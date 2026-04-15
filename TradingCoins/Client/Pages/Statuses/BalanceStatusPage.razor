@@ -1,0 +1,45 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Hubs
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject ICacheService ClientCache
+
+<div class="ts-container">
+    <div class="ts-item ts-item-sol-balance ts-background-color-plus">
+        @CommonUtilities.ToDefaultString(SolnetClientStatus.SolBalance, decimals: 2, append: " SOL")
+    </div>
+    <div class="ts-item ts-item-tokens-balance ts-background-color-plus">
+        @CommonUtilities.ToDefaultString(SolnetClientStatus.TokensBalance, decimals: 2, append: " SOL")
+    </div>
+    <div class="ts-item ts-item-total-balance ts-background-color-plus">
+        @CommonUtilities.ToDefaultString(SolnetClientStatus.GetTotalBalance(), decimals: 2, append: " SOL")
+    </div>    
+</div>
+
+@code {
+    private ServerStatusEntity ServerStatus => ClientCache.ServerStatus.Get();
+
+    private SolnetStatus SolnetClientStatus => ServerStatus.SolnetClientStatus;   
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;        
+    }
+
+    public void Dispose()
+    {
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;        
+    }    
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverStatus)
+    {
+        await InvokeAsync(StateHasChanged);
+    }    
+}

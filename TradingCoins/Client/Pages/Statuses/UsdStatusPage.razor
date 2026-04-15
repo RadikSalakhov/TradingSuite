@@ -1,0 +1,47 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Hubs
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+
+<div class="ts-container">    
+    <div class="@ClientUtilities.GetItemClassByValue("total-balance-usd", TotalBalanceUSD)">        
+        @TotalBalanceUSD.ToString("#,##0 $")
+    </div>    
+    <div class="@ClientUtilities.GetItemClassByValue("total-pnl-usd", TotalPnlUSD)">        
+        @TotalPnlUSD.ToString("+#,##0 $;-#,##0 $")
+    </div>    
+</div>
+
+@code {
+    private ServerStatusEntity ServerStatus => ClientCache.ServerStatus.Get();     
+
+    private decimal TotalBalanceUSD => ServerStatus.GetTotalBalance_USD();    
+
+    private decimal TotalPnlUSD => ServerStatus.GetTotalPNL_USD();
+
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();        
+
+        ClientCache.SolToken.Updated += solToken_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientCache.SolToken.Updated -= solToken_Updated;
+    }
+
+    private async Task solToken_Updated(IEnumerable<SolTokenEntity> tradingPositionEntities)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+}

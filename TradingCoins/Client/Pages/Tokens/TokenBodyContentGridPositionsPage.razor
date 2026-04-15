@@ -1,0 +1,109 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Components
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+@inject ITradingClientService TradingClient
+
+<div class="ts-container">
+    @{
+        var solToken = ClientCache.SolToken.GetSolTokenOrDefault(Address, defaultSolTokenInfo: DefaultSolTokenInfo);
+        var sortMode = ClientSettings.SortMode.Value;
+
+        var currentPrice = solToken.SolTokenInfo.GetValidatedPriceSolDecimal();
+
+        var gridPositions = solToken.GridPositions?.OrderBy(v => v.GetBuyPriceDecimal()).ToArray() ?? new GridPositionEntity[0];
+
+        var gridPositionA = gridPositions.Length > 3 ? gridPositions[3] : null;
+        var gridPositionB = gridPositions.Length > 2 ? gridPositions[2] : null;
+        var gridPositionC = gridPositions.Length > 1 ? gridPositions[1] : null;
+        var gridPositionD = gridPositions.Length > 0 ? gridPositions[0] : null;
+        
+        @*Column 1*@
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "position-price-a")">
+            @getGridPositionPrice(gridPositionA, currentPrice)
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "position-price-b")">
+            @getGridPositionPrice(gridPositionB, currentPrice)
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "position-price-c")">
+            @getGridPositionPrice(gridPositionC, currentPrice)
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "position-price-d")">
+            @getGridPositionPrice(gridPositionD, currentPrice)
+        </div>
+        @*Column 2*@
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "position-pnl-a")">
+            @getGridPositionPnl(gridPositionA, currentPrice)
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "position-pnl-b")">
+            @getGridPositionPnl(gridPositionB, currentPrice)
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "position-pnl-c")">
+            @getGridPositionPnl(gridPositionC, currentPrice)
+        </div>
+        <div class="@ClientUtilities.GetItemClassByToken(solToken, "position-pnl-d")">
+            @getGridPositionPnl(gridPositionD, currentPrice)
+        </div>        
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string Address { get; set; } = string.Empty;
+
+    [Parameter]
+    public SolTokenInfoEntity? DefaultSolTokenInfo { get; set; }
+
+    private ServerSettings ServerSettings => ClientCache.ServerSettings.Get();    
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+
+        ClientCache.SolToken.Updated += solToken_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+
+        ClientCache.SolToken.Updated -= solToken_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task solToken_Updated(IEnumerable<SolTokenEntity> solTokenEntities)
+    {
+        if (solTokenEntities != null && solTokenEntities.Any(v => v.Address == Address))
+            await InvokeAsync(StateHasChanged);
+    }
+
+    private string getGridPositionPrice(GridPositionEntity? gridPosition, decimal currentPrice)
+    {
+        return gridPosition != null
+            ? CommonUtilities.ToDefaultString(gridPosition.GetBuyPriceDecimal(), decimals: 6, compressValue: true, append: " SOL")
+            : "---";
+    }
+
+    private string getGridPositionPnl(GridPositionEntity? gridPosition, decimal currentPrice)
+    {
+        return gridPosition != null
+            ? CommonUtilities.ToPercentageString(gridPosition.GetCurrentPnlCoeff(currentPrice), decimals: 2, includeSign: true)
+            : "---";
+    }
+}

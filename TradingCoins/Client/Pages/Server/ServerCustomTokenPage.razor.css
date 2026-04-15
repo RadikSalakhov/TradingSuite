@@ -1,0 +1,49 @@
+﻿.ts-container {
+    display: grid;
+    grid-template-columns: 1fr 40px 40px;
+    grid-template-rows: 1fr 1fr;
+    width: 100%;
+    height: 100%;
+    justify-items: center;
+    align-items: center;
+}
+
+.ts-item {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.ts-item-btn {
+    cursor: pointer;
+}
+
+.ts-item-address {
+    grid-column-start: 1;
+    grid-column-end: 2;
+    grid-row-start: 1;
+    grid-row-end: 2;
+    width: 100%;
+    padding-left: 10px;
+}
+
+.ts-item-btn-send {
+    grid-column-start: 2;
+    grid-column-end: 3;
+    grid-row-start: 1;
+    grid-row-end: 2;
+}
+
+.ts-item-btn-clear {
+    grid-column-start: 3;
+    grid-column-end: 4;
+    grid-row-start: 1;
+    grid-row-end: 2;
+}
+
+.ts-item-btn-show-all {
+    grid-column-start: 1;
+    grid-column-end: span 3;
+    grid-row-start: 2;
+    grid-row-end: 3;
+}

@@ -1,0 +1,68 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+
+
+@inject IClientSettingsService ClientSettings
+@inject ICacheService ClientCache
+
+<div class="@getClass()">        
+    <div class="ts-item-body">
+        <TokenBodyPage Address=@Address DefaultSolTokenInfo=@DefaultSolTokenInfo />
+    </div>    
+</div>
+
+@code{
+    [Parameter]
+    public string Address { get; set; } = string.Empty;
+
+    [Parameter]
+    public SolTokenInfoEntity? DefaultSolTokenInfo { get; set; }
+
+    private ServerSettings ServerSettings => ClientCache.ServerSettings.Get();
+
+    private SolTokenEntity TradingPosition => ClientCache.SolToken.GetSolTokenOrDefault(Address);    
+
+    private decimal PNL => 0m;
+    // private decimal PNL => ClientSettings.SortMode.Value == SortMode.PNL_COEFF_NORMALIZED
+    //     ? TradingPositionEntity.GetPnlOverStepsAmount(TradingPositionShort, TradingPositionLong)
+    //     : TradingPositionEntity.GetPnl(TradingPositionShort, TradingPositionLong);
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientSettings.Updated += clientSettings_Updated;
+
+        ClientCache.SolToken.Updated += tradingPosition_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientSettings.Updated -= clientSettings_Updated;
+
+        ClientCache.SolToken.Updated -= tradingPosition_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task tradingPosition_Updated(IEnumerable<SolTokenEntity> tradingPositionEntities)
+    {
+        if (tradingPositionEntities != null && tradingPositionEntities.Any(v => v.Address == Address))        
+            await InvokeAsync(StateHasChanged);
+    }
+
+    private string getClass()
+    {
+        if (!TradingPosition.HasTokens())
+            return "ts-container ts-border-neutral";
+
+        return TradingPosition.GetPnlCoeff() > 0
+            ? "ts-container ts-border-positive"
+            : "ts-container ts-border-negative";        
+    }
+}

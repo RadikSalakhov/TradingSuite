@@ -1,0 +1,57 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Hubs
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject ICacheService ClientCache
+
+@{
+    var coeffM5 = ClientCache.SolToken.GetRisingCoeff(v => v.SolTokenInfo.PriceChange.M5);
+    var coeffH1 = ClientCache.SolToken.GetRisingCoeff(v => v.SolTokenInfo.PriceChange.H1);
+    var coeffH6 = ClientCache.SolToken.GetRisingCoeff(v => v.SolTokenInfo.PriceChange.H6);
+    var coeffH24 = ClientCache.SolToken.GetRisingCoeff(v => v.SolTokenInfo.PriceChange.H24);
+}
+
+
+<div class="ts-container">
+    <div class="@ClientUtilities.GetItemClassByValue("coeff-m5", coeffM5)">
+        @CommonUtilities.ToPercentageString(coeffM5, decimals: 1, includeSign: true)
+    </div>
+    <div class="@ClientUtilities.GetItemClassByValue("coeff-h1", coeffH1)">
+        @CommonUtilities.ToPercentageString(coeffH1, decimals: 1, includeSign: true)
+    </div>
+    <div class="@ClientUtilities.GetItemClassByValue("coeff-h6", coeffH6)">
+        @CommonUtilities.ToPercentageString(coeffH6, decimals: 1, includeSign: true)
+    </div>
+    <div class="@ClientUtilities.GetItemClassByValue("coeff-h24", coeffH24)">
+        @CommonUtilities.ToPercentageString(coeffH24, decimals: 1, includeSign: true)
+    </div>
+</div>
+
+@code {
+    private ServerStatusEntity ServerStatus => ClientCache.ServerStatus.Get();
+
+    private SolnetStatus SolnetClientStatus => ServerStatus.SolnetClientStatus;   
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;        
+    }
+
+    public void Dispose()
+    {
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;        
+    }    
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverStatus)
+    {
+        await InvokeAsync(StateHasChanged);
+    }    
+}

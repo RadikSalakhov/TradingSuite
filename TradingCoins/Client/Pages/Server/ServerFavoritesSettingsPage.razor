@@ -1,0 +1,128 @@
+﻿@using TradingCoins.Client.Abstraction
+@using TradingCoins.Client.Pages.Settings.Controls
+@using TradingCoins.Client.Utilities
+@using TradingCoins.Shared.Abstraction
+@using TradingCoins.Shared.Data
+@using TradingCoins.Shared.Entities
+@using TradingCoins.Shared.Settings
+@using TradingCoins.Shared.Utilitis
+
+@implements IDisposable
+
+@inject ICacheService ClientCache
+@inject ITradingClientService TradingClient
+
+<div class="ts-container">            
+    @* MinLiquidity *@
+    <div class="@ClientUtilities.GetItemClass("min-liquidity-header")">Liquidity</div>
+    <div class="@ClientUtilities.GetItemClass("min-liquidity-value")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToDefaultString(ServerSettings.Favorites.MinLiquidity, compressValue: true))" BtnFuncAsync="@btnMinLiquidity_Clicked" />
+    </div>
+    @* MinHoldersAmount *@
+    <div class="@ClientUtilities.GetItemClass("min-holders-amount-header")">Holders</div>
+    <div class="@ClientUtilities.GetItemClass("min-holders-amount-value")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToDefaultString(ServerSettings.Favorites.MinHoldersAmount, decimals: 0))" BtnFuncAsync="@btnMinHoldersAmount_Clicked" />
+    </div>
+    @* MinGraduationDays *@
+    <div class="@ClientUtilities.GetItemClass("min-graduation-days-header")">Grad. Days</div>
+    <div class="@ClientUtilities.GetItemClass("min-graduation-days-value")">
+        <SettingsNudControlPage ValueFunc="@(() => CommonUtilities.ToDefaultString(ServerSettings.Favorites.MinGraduationDays, decimals: 1))" BtnFuncAsync="@btnMinGraduationDays_Clicked" />
+    </div>
+    <div class="@ClientUtilities.GetItemClass("coin-gecko-trending", isButton: true, isInactive: !ServerSettings.Favorites.CoinGeckoTrending)" onclick=@(async () => await btnCoinGeckoTrending_Clicked())>
+        CG-T
+    </div>
+    <div class="@ClientUtilities.GetItemClass("coin-gecko-new", isButton: true, isInactive: !ServerSettings.Favorites.CoinGeckoNew)" onclick=@(async () => await btnCoinGeckoNew_Clicked())>
+        CG-N
+    </div>
+    <div class="@ClientUtilities.GetItemClass("trading-coins", isButton: true, isInactive: !ServerSettings.Favorites.TradingCoins)" onclick=@(async () => await btnTradingCoins_Clicked())>
+        TC
+    </div>
+    <div class="@ClientUtilities.GetItemClass("organic-score", isButton: true, isInactive: !ServerSettings.Favorites.OrganicScore)" onclick=@(async () => await btnOrganicScore_Clicked())>
+        OS
+    </div>
+</div>
+
+@code {
+
+    private ServerSettings ServerSettings => ClientCache.ServerSettings.Get();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        ClientCache.ServerStatus.Updated += serverStatus_Updated;
+    }
+
+    public void Dispose()
+    {
+        ClientCache.ServerStatus.Updated -= serverStatus_Updated;
+    }
+
+    private async Task clientSettings_Updated()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task serverStatus_Updated(IEnumerable<ServerStatusEntity> serverTime)
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+  
+
+    private async Task btnCoinGeckoTrending_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Favorites.ToggleCoinGeckoTrending();
+        await TradingClient.UpdateServerSettings(serverSettings);
+
+        await ClientCache.SolTokenInfoFavorites.UpdateAsync([]);
+    }
+
+    private async Task btnCoinGeckoNew_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Favorites.ToggleCoinGeckoNew();
+        await TradingClient.UpdateServerSettings(serverSettings);
+
+        await ClientCache.SolTokenInfoFavorites.UpdateAsync([]);
+    }
+
+    private async Task btnTradingCoins_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Favorites.ToggleTradingCoins();
+        await TradingClient.UpdateServerSettings(serverSettings);
+
+        await ClientCache.SolTokenInfoFavorites.UpdateAsync([]);
+    }
+
+    private async Task btnOrganicScore_Clicked()
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Favorites.ToggleOrganicScore();
+        await TradingClient.UpdateServerSettings(serverSettings);
+
+        await ClientCache.SolTokenInfoFavorites.UpdateAsync([]);
+    }
+
+    private async Task btnMinLiquidity_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Favorites.IncrementMinLiquidity(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnMinHoldersAmount_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Favorites.IncrementMinHoldersAmount(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+
+    private async Task btnMinGraduationDays_Clicked(bool incrementUp)
+    {
+        var serverSettings = ServerSettings.GetCopy();
+        serverSettings.Favorites.IncrementMinGraduationDays(incrementUp);
+        await TradingClient.UpdateServerSettings(serverSettings);
+    }
+}
