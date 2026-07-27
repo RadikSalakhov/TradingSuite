@@ -1,10 +1,10 @@
-# TradingSuite
+# TradingCoins
 
 A self-hosted Solana cryptocurrency trading platform with automated trading bots, real-time portfolio tracking, and a responsive web dashboard.
 
 ## Overview
 
-TradingSuite is a full-stack .NET 8 application that connects to the Solana blockchain and popular DeFi APIs to automate token trading and monitor portfolio performance. It runs as a Windows Service on your own server and exposes a Blazor WebAssembly dashboard accessible from any browser.
+TradingCoins is a full-stack .NET 8 application that connects to the Solana blockchain and popular DeFi APIs to automate token trading and monitor portfolio performance. It runs as a Windows Service on your own server and exposes a Blazor WebAssembly dashboard accessible from any browser.
 
 ## Features
 
@@ -129,8 +129,8 @@ The server starts on `https://localhost:5049`. The Blazor client is served autom
 **Deploy as a Windows Service:**
 ```bash
 dotnet publish -c Release -o ./publish
-sc create TradingSuite binPath="C:\path\to\publish\TradingCoins.Server.exe"
-sc start TradingSuite
+sc create TradingCoins binPath="C:\path\to\publish\TradingCoins.Server.exe"
+sc start TradingCoins
 ```
 
 ## Trading Strategies
